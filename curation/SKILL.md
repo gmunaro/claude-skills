@@ -5,7 +5,7 @@ description: Curation, the paid jury that judges and generates media (image, aud
 
 # Curation
 
-The council judges text with free models and Claude on subscription. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The council's rule does not change: the prompt review runs in the council with the council's lineup.
+The panel judges text with a Claude trio. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The panel's rule does not change: the prompt review runs in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md)), with the panel's lineup.
 
 Scripts are in `scripts/` (Node 24, no dependencies):
 
@@ -13,10 +13,10 @@ Scripts are in `scripts/` (Node 24, no dependencies):
 |---|---|
 | `curation.mjs` | jury, player context, judging round (decision, scores, vote) |
 | `generation.mjs` | top generators per category and generation of 1 candidate per generator |
-| `prompt.mjs` | jury critiques, recommended prompt, council review, loop |
+| `prompt.mjs` | jury critiques, recommended prompt, panel review, loop |
 | `context.mjs` | library: player context and option anonymization |
 
-Validation, quorum, tally, agreement and the table come from `../council/scripts/`, imported. Read section 1 of the [council skill](../council/SKILL.md) for triage and [hill-climb.md](../council/hill-climb.md) before a hill climb.
+Validation, quorum, tally, agreement and the table come from `../panel/scripts/`, imported. Read "Triage" in the [panel skill](../panel/SKILL.md), the quorum and the weights in [free-pipeline.md](../panel/free-pipeline.md) and, before a hill climb, "Artifact refinement" in the panel skill.
 
 ## Catalog modalities
 
@@ -38,7 +38,7 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 | audio | MMAU-Pro | 6 with a score + 3 at floor weight |
 | video | Video-MME-v2 (Non-Lin, no subtitles) | 6 with a score + 3 at floor weight |
 
-- Weight: the council's three levels, using the category benchmark score (published, estimated, floor).
+- Weight: the panel's three levels, using the category benchmark score (published, estimated, floor).
 - To rebuild: edit `data/scores-<category>.json` and run `build-jury --category C --scores scores.json` (image: `--current-claude`). A score only counts when the benchmark model and the OpenRouter id are unambiguously the same model.
 - Each round compares the snapshot with the current catalog and writes `jury_changes` (entered, left, warning). With a warning, run `build-jury` before the next round.
 
@@ -55,7 +55,7 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 
 ### 3. Judge (`curation.mjs run`)
 
-1. **Triage** as in the council: decision (2 to 4 versions), scores (hill climb) or fact/oracle (does not run).
+1. **Triage** as in the panel: decision (2 to 4 versions), scores (hill climb) or fact/oracle (does not run).
 2. **Input**, with minimal examples:
    - Decision: `{ "question": "Which Crowmother portrait to use?", "options": [{ "id": "c1", "text": "portrait with open wings", "media": ["c1.png"] }, { "id": "c2", "text": "profile portrait", "media": ["c2.png"] }], "categories": ["readability_on_screen", "fidelity_to_canon"], "evidence": "facts common to the options" }`
    - Scores (`--mode scores`): `{ "objective": "Scores for the Crowmother portrait", "categories": ["readability_on_screen", "palette"], "anchors": "", "media": ["portrait.png"] }`
@@ -90,12 +90,12 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 
    **Cap of 3 rounds** per target in any jury loop (owner, 2026-11-09); the baseline does not count. Each round attacks the lowest categories with a local fix: the rounds that changed the piece's structure lost 2 of 2. Whoever edits SVG between rounds is Fable 5.2 high (type 17 of the `swarm`).
 
-   **Outside reader.** A category that measures someone who arrives with no context ("understands without having played") stays out of the jury with `--context`: it goes to the council's cold reader.
+   **Outside reader.** A category that measures someone who arrives with no context ("understands without having played") stays out of the jury with `--context`: it goes to the cold reader of `/panel`.
 7. **Show** `table.html` in T3 (`html_preview`, then `html_render`) and cite the measured cost from `cost.json` against the cap.
 
 ### 4 to 8. Generate candidates, prompt and loop
 
-To build the generator top (4), generate candidates (5), take the recommended prompt from the critiques (6), take it to council review (7) or run the loop judge → recommend → review → generate → judge (8), read [generation.md](generation.md). A judging-only round does not need it.
+To build the generator top (4), generate candidates (5), take the recommended prompt from the critiques (6), take it to panel review (7) or run the loop judge → recommend → review → generate → judge (8), read [generation.md](generation.md). A judging-only round does not need it.
 
 ## Scoreboard
 
@@ -113,4 +113,4 @@ One line per paid round in the `swarm` scoreboard, in the format and the writing
 
 ## Tests
 
-`node --test scripts/*.test.mjs` covers jury, rotation, anonymity, context, duration, cap, resend, Claude route, the scores and vote modes, generation, the generate → for-judging → run handoff, prompt and loop, all with a simulated network and no spend. When you change something the council exports, also run `node --test` in `../council/scripts/`.
+`node --test scripts/*.test.mjs` covers jury, rotation, anonymity, context, duration, cap, resend, Claude route, the scores and vote modes, generation, the generate → for-judging → run handoff, prompt and loop, all with a simulated network and no spend. When you change something the panel exports, also run `node --test` in `../panel/scripts/`.

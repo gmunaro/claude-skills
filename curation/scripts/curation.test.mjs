@@ -100,7 +100,7 @@ function fakeFetch({ fail = [] } = {}) {
   }
 }
 
-test('run (image, simulated): collection in the council format, failure listed without a substitute, measured cost and table', async () => {
+test('run (image, simulated): collection in the panel format, failure listed without a substitute, measured cost and table', async () => {
   const snap = readJury('image')
   const catalog = snap.jury.map((m) => model(m.model))
   const input = { question: 'Which capture should we use?', options: [{ id: 'A', text: 'large', media: [a] }, { id: 'B', text: 'small', media: [b] }],

@@ -100,7 +100,7 @@ tr.append(td)}root.append(tr)}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [input, output] = process.argv.slice(2)
-  if (!input || !output) throw new Error('Usage: node scripts/council-table.mjs reviews.json table.html')
+  if (!input || !output) throw new Error('Usage: node scripts/panel-table.mjs reviews.json table.html')
   const html = renderTable(JSON.parse(fs.readFileSync(input, 'utf8')))
   fs.writeFileSync(output, html)
   console.log(JSON.stringify({ output: path.resolve(output) }))

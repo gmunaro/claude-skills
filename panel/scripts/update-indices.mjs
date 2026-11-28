@@ -73,7 +73,7 @@ export async function update({ cacheFile, apiKey, force = false, fetcher = fetch
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const home = os.homedir()
-  const cacheDir = path.join(home, '.cache/council')
+  const cacheDir = path.join(home, '.cache/panel')
   const cacheFile = path.join(cacheDir, 'intelligence-index.json')
   const keyFile = path.join(home, '.t3/secrets/artificialanalysis-api-key.txt')
   let apiKey = process.env.AA_API_KEY

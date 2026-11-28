@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tally for the decision council (a choice among 2 to 4 options). Reads the collection.json written by
-// `council-t3.mjs collect --options ...` and writes decision.json next to it.
+// Tally for the decision panel (a choice among 2 to 4 options). Reads the collection.json written by
+// `panel-t3.mjs collect --options ...` and writes decision.json next to it.
 //
 //   node tally.mjs --plan dir/plan-t3.json --options A,B[,C,D]
 //

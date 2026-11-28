@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" role="img" aria-label="How panel decides: the conductor writes down a hunch and keeps it out of the packet; one packet with the question, 2 to 4 options with ids, the evidence and the answer format goes to three Claude jurors (Opus, Sonnet and Haiku at medium effort), who answer in parallel and alone, each with the options in a rotated order; the valid votes are counted by the quick or the full mode; the result is a decision, a missing fact, a divergence or insufficient">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6e7681"/>
+    </marker>
+  </defs>
+  <rect width="960" height="900" rx="20" fill="#0d1117"/>
+  <g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+    <text x="40" y="50" font-size="22" font-weight="700" fill="#e6edf3">panel: which of these 2–4 options?</text>
+
+    <!-- step rail -->
+    <path d="M70 108V660" stroke="#30363d" stroke-width="2"/>
+
+    <!-- 1 hunch -->
+    <circle cx="70" cy="118" r="20" fill="#0a2233" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="70" y="124" text-anchor="middle" font-size="18" font-weight="700" fill="#7dd3fc">1</text>
+    <rect x="112" y="80" width="808" height="80" rx="12" fill="#161b22" stroke="#30363d"/>
+    <text x="134" y="112" font-size="18" font-weight="700" fill="#e6edf3">Write down a hunch first</text>
+    <text x="134" y="138" font-size="15" fill="#c9d1d9">The conductor records the option it would pick alone. It stays out of the packet.</text>
+    <rect x="790" y="104" width="108" height="32" rx="8" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="844" y="125" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#9da7b3">hunch.txt</text>
+
+    <!-- 2 packet -->
+    <circle cx="70" cy="236" r="20" fill="#0a2233" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="70" y="242" text-anchor="middle" font-size="18" font-weight="700" fill="#7dd3fc">2</text>
+    <rect x="112" y="178" width="808" height="118" rx="12" fill="#161b22" stroke="#30363d"/>
+    <text x="134" y="210" font-size="18" font-weight="700" fill="#e6edf3">Build one packet</text>
+    <text x="134" y="236" font-size="15" fill="#c9d1d9">The question, 2–4 options with ids, the evidence and the answer format. No preference, no authorship.</text>
+    <rect x="134" y="250" width="580" height="30" rx="6" fill="#0d1117" stroke="#30363d"/>
+    <text x="146" y="270" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#c9d1d9">{<tspan fill="#7dd3fc">"vote"</tspan>: "A", <tspan fill="#7dd3fc">"reasons"</tspan>: ["a fact from the evidence"], <tspan fill="#7dd3fc">"missing"</tspan>: ""}</text>
+    <text x="730" y="270" font-size="14" fill="#9da7b3"><tspan font-weight="700" fill="#fcd34d">X</tspan> = a fact is missing</text>
+
+    <!-- 3 trio -->
+    <circle cx="70" cy="384" r="20" fill="#0a2233" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="70" y="390" text-anchor="middle" font-size="18" font-weight="700" fill="#7dd3fc">3</text>
+    <rect x="112" y="314" width="808" height="140" rx="12" fill="#161b22" stroke="#30363d"/>
+    <text x="134" y="346" font-size="18" font-weight="700" fill="#e6edf3">Three Claude jurors answer in parallel, each one alone</text>
+    <text x="134" y="372" font-size="15" fill="#c9d1d9">Each juror gets only the packet: not the conversation, not the other votes.</text>
+    <g stroke-width="1.5" fill-opacity="0.25">
+      <circle cx="146" cy="404" r="11" fill="#fb7185" stroke="#fb7185"/>
+      <circle cx="402" cy="404" r="11" fill="#fbbf24" stroke="#fbbf24"/>
+      <circle cx="658" cy="404" r="11" fill="#2dd4bf" stroke="#2dd4bf"/>
+    </g>
+    <g font-size="14" fill="#9da7b3">
+      <text x="166" y="409"><tspan font-weight="600" fill="#fda4af">Opus</tspan> medium</text>
+      <text x="422" y="409"><tspan font-weight="600" fill="#fcd34d">Sonnet</tspan> medium</text>
+      <text x="678" y="409"><tspan font-weight="600" fill="#5eead4">Haiku</tspan> medium</text>
+    </g>
+    <!-- option order per juror: A B C, B C A, C A B (A is tinted so the rotation shows) -->
+    <g fill="#0d1117" stroke="#30363d">
+      <rect x="310" y="393" width="22" height="22" rx="5"/><rect x="336" y="393" width="22" height="22" rx="5"/>
+      <rect x="540" y="393" width="22" height="22" rx="5"/><rect x="566" y="393" width="22" height="22" rx="5"/>
+      <rect x="796" y="393" width="22" height="22" rx="5"/><rect x="848" y="393" width="22" height="22" rx="5"/>
+    </g>
+    <g fill="#0a2233" stroke="#38bdf8">
+      <rect x="284" y="393" width="22" height="22" rx="5"/>
+      <rect x="592" y="393" width="22" height="22" rx="5"/>
+      <rect x="822" y="393" width="22" height="22" rx="5"/>
+    </g>
+    <g font-size="13" font-weight="600" text-anchor="middle" fill="#c9d1d9">
+      <text x="295" y="408.5" fill="#7dd3fc">A</text><text x="321" y="408.5">B</text><text x="347" y="408.5">C</text>
+      <text x="551" y="408.5">B</text><text x="577" y="408.5">C</text><text x="603" y="408.5" fill="#7dd3fc">A</text>
+      <text x="807" y="408.5">C</text><text x="833" y="408.5" fill="#7dd3fc">A</text><text x="859" y="408.5">B</text>
+    </g>
+    <text x="134" y="436" font-size="14" fill="#9da7b3">Same option ids, in a rotated order for each juror, so no option wins by being first.</text>
+
+    <!-- 4 count -->
+    <circle cx="70" cy="560" r="20" fill="#0a2233" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="70" y="566" text-anchor="middle" font-size="18" font-weight="700" fill="#7dd3fc">4</text>
+    <rect x="112" y="472" width="808" height="176" rx="12" fill="#0a2233" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="134" y="504" font-size="18" font-weight="700" fill="#e6edf3">Count the valid votes</text>
+    <text x="134" y="530" font-size="15" fill="#c9d1d9">A vote in the wrong format gets one resend. If it fails again, it is left out of the count.</text>
+    <rect x="134" y="546" width="250" height="84" rx="8" fill="#0d1117" stroke="#1e4a66"/>
+    <text x="150" y="572" font-size="14" fill="#9da7b3"><tspan font-weight="700" fill="#7dd3fc">quick mode</tspan> · cheap to undo</text>
+    <text x="150" y="598" font-size="15" fill="#e6edf3">3–0 or 2–1 decides.</text>
+    <rect x="398" y="546" width="500" height="84" rx="8" fill="#0d1117" stroke="#1e4a66"/>
+    <text x="414" y="572" font-size="14" fill="#9da7b3"><tspan font-weight="700" fill="#7dd3fc">full mode</tspan> · expensive to undo</text>
+    <text x="414" y="598" font-size="15" fill="#e6edf3">3–0 decides. On 2–1, two more votes come in (Opus high,</text>
+    <text x="414" y="618" font-size="15" fill="#e6edf3">Sonnet high), and 4 votes on one option decide.</text>
+
+    <!-- outcomes -->
+    <path d="M516 648V674M145 674H815" stroke="#6e7681" stroke-width="2" fill="none"/>
+    <path d="M145 674V698" stroke="#6e7681" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M368 674V698" stroke="#6e7681" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M592 674V698" stroke="#6e7681" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M815 674V698" stroke="#6e7681" stroke-width="2" marker-end="url(#a)"/>
+
+    <rect x="40" y="702" width="210" height="166" rx="12" fill="#0f2417" stroke="#3fb950" stroke-width="1.5"/>
+    <text x="58" y="734" font-size="18" font-weight="700" fill="#56d364">decision</text>
+    <text x="58" y="762" font-size="15" fill="#e6edf3">One option gets the</text>
+    <text x="58" y="783" font-size="15" fill="#e6edf3">votes its mode needs.</text>
+    <text x="58" y="825" font-size="14" fill="#9da7b3">The agent goes ahead</text>
+    <text x="58" y="845" font-size="14" fill="#9da7b3">without asking.</text>
+
+    <rect x="263" y="702" width="210" height="166" rx="12" fill="#2a2008" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="281" y="734" font-size="18" font-weight="700" fill="#fcd34d">missing fact</text>
+    <text x="281" y="762" font-size="15" fill="#e6edf3">2 or more jurors</text>
+    <text x="281" y="783" font-size="15" fill="#e6edf3">vote X.</text>
+    <text x="281" y="825" font-size="14" fill="#9da7b3">Fetch the fact, run</text>
+    <text x="281" y="845" font-size="14" fill="#9da7b3">again, once.</text>
+
+    <rect x="487" y="702" width="210" height="166" rx="12" fill="#1c1535" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="505" y="734" font-size="18" font-weight="700" fill="#c4b5fd">divergence</text>
+    <text x="505" y="762" font-size="15" fill="#e6edf3">No option gets the</text>
+    <text x="505" y="783" font-size="15" fill="#e6edf3">votes its mode needs.</text>
+    <text x="505" y="825" font-size="14" fill="#9da7b3">Ask the owner, with the</text>
+    <text x="505" y="845" font-size="14" fill="#9da7b3">best argument per side.</text>
+
+    <rect x="710" y="702" width="210" height="166" rx="12" fill="#161b22" stroke="#6e7681" stroke-width="1.5"/>
+    <text x="728" y="734" font-size="18" font-weight="700" fill="#c9d1d9">insufficient</text>
+    <text x="728" y="762" font-size="15" fill="#e6edf3">Fewer than 3 valid</text>
+    <text x="728" y="783" font-size="15" fill="#e6edf3">votes.</text>
+    <text x="728" y="825" font-size="14" fill="#9da7b3">Report how many votes</text>
+    <text x="728" y="845" font-size="14" fill="#9da7b3">came in, and why.</text>
+  </g>
+</svg>

@@ -1,8 +1,8 @@
 ---
 name: svg-artist
-description: SVG artist (Fable 5.2, high). Use for every creation or edit of an .svg file - characters, equipment, icons, effects. Works from an existing base and makes local corrections; never judges its own work.
+description: SVG artist (Fable 5.2, xhigh). Use for every creation or edit of an .svg file - characters, equipment, icons, effects. Works from an existing base and makes local corrections; never judges its own work.
 model: fable
-effort: high
+effort: xhigh
 color: purple
 ---
 

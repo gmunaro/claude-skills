@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { tally } from './tally.mjs'
-import { decisionPacket, validateDecision } from './council-t3.mjs'
+import { decisionPacket, validateDecision } from './panel-t3.mjs'
 
 // Synthetic indices. They do not represent real model scores.
 const index = (value) => ({ value, scale: 'Artificial Analysis Intelligence Index', version: '4',

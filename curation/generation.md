@@ -61,15 +61,15 @@ Current rankings (research of 2026-11-07, identity checked by name on 2026-11-08
 - `prompt.json` output: the text, the generator, the context's sha and each change with its source critique (`source_critique`). It refuses a change without a source critique.
 - Done when it writes `prompt.json`.
 
-### 7. Council review (`prompt.mjs prepare-review | apply-review`)
+### 7. Panel review (`prompt.mjs prepare-review | apply-review`)
 
-1. `prepare-review --prompt dir/prompt.json --context context.json --out dir` writes `items.json` (one change per item) and `packet.txt` (the council's agreement vote).
-2. The conductor runs the vote in the council, with its default lineup, in folder `dir` (`C` = `node ../council/scripts/council-t3.mjs`):
+1. `prepare-review --prompt dir/prompt.json --context context.json --out dir` writes `items.json` (one change per item) and `packet.txt` (the panel's agreement vote).
+2. The conductor runs the vote in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md), section 7), with its default lineup, in folder `dir` (`C` = `node ../panel/scripts/panel-t3.mjs`):
    1. `C prepare --thread <conductor thread id> --prompt packet.txt --use-packet --output batch --phase vote --claude default --label "prompt review <target>"`
    2. `C pending --plan batch/plan-t3.json` and one `delegate_task` per listed call (same `task`, `target`, `title` and `clientRequestId`); after each dispatch, `C register --plan batch/plan-t3.json --id <clientRequestId> --task <taskId>` (`--failure "<text>"` when the task fails).
    3. With the Claude reviews and the first wave of free models back: `C close --plan batch/plan-t3.json --items items.json`.
    4. `C agreement --plan batch/plan-t3.json --items items.json > agreement.json`.
-3. `apply-review --prompt dir/prompt.json --agreement agreement.json` applies only the changes with agreement from 7 to 10 and writes `prompt-revised.json` (applied and discarded, with mean and reason). The state is `revised`, `none_applied`, `no_quorum` or `no_recommendation`. The threshold is never below 7, even if agreement.json carries another one (the file's value goes in `file_threshold`). With all changes approved, the text is the recommended prompt the council voted on, with no new call (`via: recommended_voted`). With some approved, a Claude recomposes the previous prompt using only those and returns the `applied` list, which must equal the approved ones (one resend; if it persists, `no_recommendation`). The line diff against the previous prompt is in `diff`. Outside `revised` the revised prompt is not produced: inside the loop (flow 8) the iteration ends; outside it, generate with the previous prompt or stop.
+3. `apply-review --prompt dir/prompt.json --agreement agreement.json` applies only the changes with agreement from 7 to 10 and writes `prompt-revised.json` (applied and discarded, with mean and reason). The state is `revised`, `none_applied`, `no_quorum` or `no_recommendation`. The threshold is never below 7, even if agreement.json carries another one (the file's value goes in `file_threshold`). With all changes approved, the text is the recommended prompt the panel voted on, with no new call (`via: recommended_voted`). With some approved, a Claude recomposes the previous prompt using only those and returns the `applied` list, which must equal the approved ones (one resend; if it persists, `no_recommendation`). The line diff against the previous prompt is in `diff`. Outside `revised` the revised prompt is not produced: inside the loop (flow 8) the iteration ends; outside it, generate with the previous prompt or stop.
 
 ### 8. Loop (`prompt.mjs loop-*`)
 

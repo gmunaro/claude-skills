@@ -11,7 +11,7 @@ import { readPreviousPrompt, GENERATION_FIELDS, extractCritiques, recommendPromp
   createLoop, canStart, recordStage, recordFinalists, nextStage, STAGES, FAILURES } from './prompt.mjs'
 import { contextBlock } from './context.mjs'
 
-const { agreement } = await import(new URL('../../council/scripts/council-t3.mjs', import.meta.url).href)
+const { agreement } = await import(new URL('../../panel/scripts/panel-t3.mjs', import.meta.url).href)
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-'))
 let n = 0
@@ -133,7 +133,7 @@ test('prepareReview writes items.json (one change per item) and packet.txt in th
   assert.throws(() => prepareReview(pj, { context: 'another context', out: folder() }), /different sha/)
 })
 
-// Real council agreement from simulated votes: two indexed jurors of equal weight.
+// Real panel agreement from simulated votes: two indexed jurors of equal weight.
 const pub = (value) => ({ value, scale: 'Artificial Analysis Intelligence Index', version: '5.0.1', source: 'https://artificialanalysis.ai/models/x', queried_at: '2026-11-06T02:44:37Z' })
 const vote = (...scores) => ({ votes: scores.map((c, i) => ({ id: `M${i + 1}`, agreement: c, reason: 'm' })) })
 const opinion = (model, review, admitted = true) => ({ model, index: pub(10), admitted, review })
@@ -418,7 +418,7 @@ test('B3: the critiques CLI --options accepts an original id and the recommender
 const costJson = (measured, collection = null) => { const d = folder(); if (collection) json(path.join(d, 'collection.json'), collection); return json(path.join(d, 'cost.json'), { measured_usd: measured }) }
 const candidatesJson = (measured, candidates) => json(path.join(folder(), 'candidates.json'), { state: 'ok', measured_usd: measured, candidates })
 
-test('B7: all failure states of generate and run/council are accepted and end the iteration; no_ffmpeg is gone (F4)', () => {
+test('B7: all failure states of generate and run/panel are accepted and end the iteration; no_ffmpeg is gone (F4)', () => {
   for (const state of ['no_quorum', 'zero_candidates', 'cap_exceeded', 'no_key', 'no_video_access']) assert.ok(FAILURES.includes(state), state)
   assert.equal(FAILURES.includes('no_ffmpeg'), false)
   for (const state of ['no_key', 'no_video_access']) {
@@ -656,7 +656,7 @@ test('F5: divergence is refused as a state at judge and judge_final (closes as o
 
 test('E2: divergence at judge_final replaces the current asset with the one with the highest mean if it beats the current one; otherwise the current stays', async () => {
   const { finalJudgingWinner, recordFinalWinner } = await import('./prompt.mjs')
-  // A = current (option-1), B and C = g2 candidates; scores_by_category per letter, as in the council's decision.json.
+  // A = current (option-1), B and C = g2 candidates; scores_by_category per letter, as in the panel's decision.json.
   const build = (decision) => {
     const d = folder(); fs.mkdirSync(path.join(d, 'round'), { recursive: true })
     fs.writeFileSync(path.join(d, 'round/decision.json'), JSON.stringify({ quorum: { ok: true }, ...decision }))

@@ -1,5 +1,5 @@
 // End to end without real models: frozen plan → register → collect (with a tampered packet) →
-// close → tally.mjs → council-table.mjs, with a fake T3 CLI and a temporary HOME.
+// close → tally.mjs → panel-table.mjs, with a fake T3 CLI and a temporary HOME.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { buildPlan } from './council-t3.mjs'
+import { buildPlan } from './panel-t3.mjs'
 
 const dir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -33,7 +33,7 @@ const review = (vote) => JSON.stringify({ vote, confidence: 'high', reasons: ['f
   scores: ['A', 'B'].map((option) => ({ option, category: 'risk', score: option === vote ? 9 : 4, gap: 'needs proof' })) })
 
 test('full flow: collect restores the packet, close finishes, tally decides through the normal flow', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'council-e2e-'))
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'panel-e2e-'))
   const round = path.join(root, 'round')
   fs.mkdirSync(round)
   const packets = [1, 2].map((k) => ({ path: path.join(round, `packet-${k}.md`).replaceAll('\\', '/'), prompt: `# Decision ${k}\ncontent ${k}\n` }))
@@ -66,10 +66,10 @@ test('full flow: collect restores the packet, close finishes, tally decides thro
   const run = (script, args) => execFileSync(process.execPath, [path.join(dir, script), ...args], { env, encoding: 'utf8' })
   const flags = ['--plan', planFile, '--options', 'A,B', '--categories', 'risk']
 
-  run('council-t3.mjs', ['register', '--plan', planFile, '--batch', path.join(root, 'batch.json')])
+  run('panel-t3.mjs', ['register', '--plan', planFile, '--batch', path.join(root, 'batch.json')])
   fs.writeFileSync(packets[1].path, 'tampered by a participant')
 
-  const c1 = JSON.parse(run('council-t3.mjs', ['collect', ...flags]).trim())
+  const c1 = JSON.parse(run('panel-t3.mjs', ['collect', ...flags]).trim())
   assert.equal(c1.valid, 2)
   assert.equal(c1.pending, 1)
   assert.equal(c1.packet_changes, 1)
@@ -79,10 +79,10 @@ test('full flow: collect restores the packet, close finishes, tally decides thro
   assert.equal(collection.entries.filter((e) => e.suspect).length, 1, 'anyone who used the changed packet and finished later becomes suspect')
 
   assert.throws(() => run('tally.mjs', flags.slice(0, 4)), /Collection still open/)
-  const output = run('council-t3.mjs', ['close', ...flags])
+  const output = run('panel-t3.mjs', ['close', ...flags])
   assert.match(output, /"ready_for_analysis":true/)
   assert.ok(output.includes(task(ids[2])), 'close returns the in-flight taskId for task_cancel')
-  const pend = JSON.parse(run('council-t3.mjs', ['pending', '--plan', planFile]))
+  const pend = JSON.parse(run('panel-t3.mjs', ['pending', '--plan', planFile]))
   assert.equal(pend.pending, 0, 'a closed round does not dispatch the queue')
 
   const d = JSON.parse(run('tally.mjs', flags.slice(0, 4)))
@@ -92,10 +92,10 @@ test('full flow: collect restores the packet, close finishes, tally decides thro
   assert.deepEqual(d.discarded, { canceled: 1 })
   assert.equal(d.suspects, 1)
 
-  run('council-table.mjs', [path.join(round, 'collection.json'), path.join(round, 'table.html')])
+  run('panel-table.mjs', [path.join(round, 'collection.json'), path.join(round, 'table.html')])
   assert.match(fs.readFileSync(path.join(round, 'table.html'), 'utf8'), /suspect/)
 
-  const hist = JSON.parse(fs.readFileSync(path.join(root, '.cache/council/history.json'), 'utf8'))
+  const hist = JSON.parse(fs.readFileSync(path.join(root, '.cache/panel/history.json'), 'utf8'))
   const models = Object.values(hist.rounds)[0].models
   assert.deepEqual(models['claude-haiku-5-5'], { group: 'claude', attempts: 1, valid: 1 })
   assert.equal(models['x/slow:free'], undefined, 'canceled does not count in the history')

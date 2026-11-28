@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MARKER, buildPlan, dispatchMessage, freeJobs, indexFor, parseClaude, pending, record, taskText } from './council-t3.mjs'
+import { MARKER, buildPlan, dispatchMessage, freeJobs, indexFor, parseClaude, pending, record, taskText } from './panel-t3.mjs'
 
 const free = { pricing: { prompt: '0', completion: '0' }, architecture: { input_modalities: ['text'], output_modalities: ['text'] } }
 const catalog = [
@@ -92,7 +92,7 @@ test('waves: at most one free call in flight per model; Claude does not wait', (
 })
 
 test('429: one resend with -r1 after the wait; an unavailable model leaves the queue', async () => {
-  const { UNAVAILABLE } = await import('./council-t3.mjs')
+  const { UNAVAILABLE } = await import('./panel-t3.mjs')
   const plan = buildPlan({ ...base, jobs: jobs() })
   const a = plan.calls[0].parameters.clientRequestId
   let d = record(plan, {}, [{ clientRequestId: a, taskId: 't1' }])
@@ -117,7 +117,7 @@ test('429: one resend with -r1 after the wait; an unavailable model leaves the q
 })
 
 test('participant state: failure text comes from the record; a 429 awaits resend once; start is the first task\'s', async () => {
-  const { entryFrom, validateDecision } = await import('./council-t3.mjs')
+  const { entryFrom, validateDecision } = await import('./panel-t3.mjs')
   const validate = (r) => validateDecision(r, ['A', 'B'], ['c'])
   const base0 = { model: 'm', effort: 'low', clientRequestId: 'x' }
   const thread = (status, createdAt = '2026-11-07T01:00:00Z') => ({ thread: { status, createdAt, updatedAt: '2026-11-07T01:01:00Z' }, messages: [] })
@@ -140,7 +140,7 @@ test('participant state: failure text comes from the record; a 429 awaits resend
 })
 
 test('rotation: packets round-robin, option order changes and IDs change with the packet', async () => {
-  const { decisionPacket } = await import('./council-t3.mjs')
+  const { decisionPacket } = await import('./panel-t3.mjs')
   const input = { question: 'q', options: [{ id: 'A', text: 'a' }, { id: 'B', text: 'b' }, { id: 'C', text: 'c' }], categories: ['k'], evidence: 'e' }
   const p = [0, 1, 2].map((k) => decisionPacket(input, k))
   assert.ok(p[0].indexOf('**A**') < p[0].indexOf('**B**'))
@@ -160,7 +160,7 @@ test('the task says what the packet is in each phase', () => {
 })
 
 test('gap "null", "none" or "-" counts as empty', async () => {
-  const { validateDecision, validateReview } = await import('./council-t3.mjs')
+  const { validateDecision, validateReview } = await import('./panel-t3.mjs')
   const vote = (gap) => ({ vote: 'A', confidence: 'high', reasons: ['r'], what_would_change_my_vote: 'x',
     scores: [{ option: 'A', category: 'c', score: 9, gap }, { option: 'B', category: 'c', score: 3, gap: 'z' }] })
   for (const f of ['null', 'None', ' - ', 'n/a']) assert.deepEqual(validateDecision(vote(f), ['A', 'B'], ['c']), ['empty gap in A/c'])
@@ -170,7 +170,7 @@ test('gap "null", "none" or "-" counts as empty', async () => {
 })
 
 test('queue: a free model waiting for its model\'s turn only starts counting when the previous one finishes', async () => {
-  const { queueClock, closeWindow } = await import('./council-t3.mjs')
+  const { queueClock, closeWindow } = await import('./panel-t3.mjs')
   const t0 = Date.parse('2026-11-07T02:00:00Z')
   const at = (s) => new Date(t0 + s * 1000).toISOString()
   const mk = (st1, end1) => [
@@ -193,7 +193,7 @@ test('queue: a free model waiting for its model\'s turn only starts counting whe
 })
 
 test('batched reads respect the limit and the budget', async () => {
-  const { mapLimit } = await import('./council-t3.mjs')
+  const { mapLimit } = await import('./panel-t3.mjs')
   let active = 0
   let peak = 0
   const r = await mapLimit([1, 2, 3, 4, 5, 6], 2, Date.now() + 60000, async (x) => {
@@ -216,7 +216,7 @@ test('input validation and orchestrator message without the marker', () => {
 })
 
 test('extracts JSON with fences and surrounding text, and validates the review format', async () => {
-  const { extractJson, validateReview } = await import('./council-t3.mjs')
+  const { extractJson, validateReview } = await import('./panel-t3.mjs')
   const cats = ['a', 'b']
   const ok = { overall_score: 8, scores: [{ category: 'a', score: 8, gap: 'x' }, { category: 'b', score: 10, gap: 'nothing' }], fix_points: [] }
   assert.deepEqual(extractJson('text\n```json\n' + JSON.stringify(ok) + '\n```\nend'), ok)
@@ -230,7 +230,7 @@ test('extracts JSON with fences and surrounding text, and validates the review f
 })
 
 test('window: fixed 10 min deadline per participant; lateness and a failed dispatch become timeout without leaving the total', async () => {
-  const { closeWindow, DEADLINE_MS } = await import('./council-t3.mjs')
+  const { closeWindow, DEADLINE_MS } = await import('./panel-t3.mjs')
   assert.equal(DEADLINE_MS, 600000)
   const t0 = Date.parse('2026-11-06T05:00:00Z')
   const at = (s) => new Date(t0 + s * 1000).toISOString()
@@ -262,7 +262,7 @@ test('window: fixed 10 min deadline per participant; lateness and a failed dispa
 })
 
 test('voting: validates each item once with an integer score and a reason', async () => {
-  const { validateVotes } = await import('./council-t3.mjs')
+  const { validateVotes } = await import('./panel-t3.mjs')
   const ok = { votes: [{ id: 'C1', agreement: 8, reason: 'x' }, { id: 'C2', agreement: 3, reason: 'y' }] }
   assert.deepEqual(validateVotes(ok, ['C1', 'C2']), [])
   const bad = { votes: [{ id: 'C1', agreement: 7.5, reason: '' }, { id: 'C1', agreement: 8, reason: 'z' }, { id: 'C9', agreement: 5, reason: 'w' }] }
@@ -272,7 +272,7 @@ test('voting: validates each item once with an integer score and a reason', asyn
 })
 
 test('agreement: mean weighted by weight level; applies only 7-10; without quorum the conductor decides', async () => {
-  const { agreement } = await import('./council-t3.mjs')
+  const { agreement } = await import('./panel-t3.mjs')
   const pub = (value) => ({ value, scale: 'Artificial Analysis Intelligence Index', version: '5.0.1',
     source: 'https://artificialanalysis.ai/models/x', queried_at: '2026-11-06T02:44:37Z' })
   const v = (a, b) => ({ votes: [{ id: 'C1', agreement: a, reason: 'm' }, { id: 'C2', agreement: b, reason: 'm' }] })
@@ -294,7 +294,7 @@ test('agreement: mean weighted by weight level; applies only 7-10; without quoru
 })
 
 test('vote packet lists the items without the conductor\'s opinion and rejects duplicate IDs', async () => {
-  const { votePacket } = await import('./council-t3.mjs')
+  const { votePacket } = await import('./panel-t3.mjs')
   const t = votePacket([{ id: 'C1', section: 'states', problem: 'p', fix: 'c' }], 'ARTIFACT')
   assert.match(t, /### C1 \(states\)/)
   assert.match(t, /ARTIFACT/)
@@ -304,7 +304,7 @@ test('vote packet lists the items without the conductor\'s opinion and rejects d
 })
 
 test('decision packet: the example carries one score per option and category', async () => {
-  const { decisionPacket, extractJson } = await import('./council-t3.mjs')
+  const { decisionPacket, extractJson } = await import('./panel-t3.mjs')
   const input = { question: 'Q?', options: [{ id: 'A', text: 'a' }, { id: 'B', text: 'b' }, { id: 'C', text: 'c' }],
     categories: ['x', 'y', 'z'], evidence: 'e' }
   const example = extractJson(decisionPacket(input, 1).split('in this format')[1])
@@ -314,7 +314,7 @@ test('decision packet: the example carries one score per option and category', a
 })
 
 test('packets: SHA-256 checked, changed one restored from the plan, a reader in the interval becomes suspect', async () => {
-  const { buildPlan, checkPackets, markSuspects } = await import('./council-t3.mjs')
+  const { buildPlan, checkPackets, markSuspects } = await import('./panel-t3.mjs')
   const plan = buildPlan({ jobs: [{ model: 'claude-haiku-5-5', effort: 'low', group: 'claude' }], runtimeModels: [],
     packets: [{ path: 'p1.md', prompt: 'ONE' }, { path: 'p2.md', prompt: 'TWO' }], threadId: 't' })
   assert.equal(plan.packets[1].content, 'TWO')
@@ -342,7 +342,7 @@ test('packets: SHA-256 checked, changed one restored from the plan, a reader in 
 })
 
 test('close: in flight becomes canceled, the queue is not dispatched, a 429 keeps the cause and the collection is ready', async () => {
-  const { closeWindow, pending } = await import('./council-t3.mjs')
+  const { closeWindow, pending } = await import('./panel-t3.mjs')
   const now = Date.parse('2026-11-07T10:01:00Z')
   const e = [
     { status: 'valid', taskId: 'a', start: '2026-11-07T10:00:00Z' },
@@ -359,7 +359,7 @@ test('close: in flight becomes canceled, the queue is not dispatched, a 429 keep
 })
 
 test('packet with images: only free models with image input', async () => {
-  const { freeJobs } = await import('./council-t3.mjs')
+  const { freeJobs } = await import('./panel-t3.mjs')
   const m = (id, inp) => ({ id, pricing: { prompt: '0', completion: '0' }, architecture: { input_modalities: inp, output_modalities: ['text'] } })
   const cat = [m('a/text:free', ['text']), m('b/vision:free', ['text', 'image'])]
   assert.deepEqual(freeJobs(cat, ['a/text:free', 'b/vision:free']).jobs.map((j) => j.model), ['a/text:free', 'b/vision:free'])
@@ -369,7 +369,7 @@ test('packet with images: only free models with image input', async () => {
 })
 
 test('history: a free model that does not deliver leaves the lineup; Claude and those with few attempts stay', async () => {
-  const { roundSummary, reliability } = await import('./council-t3.mjs')
+  const { roundSummary, reliability } = await import('./panel-t3.mjs')
   const e = (model, group, status) => ({ model, group, taskId: 't', status, admitted: status === 'valid' })
   const r = roundSummary([e('bad', 'free', 'invalid: no JSON'), e('bad', 'free', 'failed: 429'),
     e('good', 'free', 'valid'), e('claude-x', 'claude', 'timeout'), e('bad', 'free', 'canceled: round closed'),
@@ -390,7 +390,7 @@ test('history: a free model that does not deliver leaves the lineup; Claude and 
 })
 
 test('close does not cancel anyone that collect has not read yet', async () => {
-  const { closeWindow } = await import('./council-t3.mjs')
+  const { closeWindow } = await import('./panel-t3.mjs')
   const e = [{ status: 'pending', taskId: 'x', start: new Date().toISOString(), unread: true }]
   const w = closeWindow(e, Date.now(), 600000, new Date().toISOString())
   assert.equal(e[0].status, 'pending')
@@ -398,7 +398,7 @@ test('close does not cancel anyone that collect has not read yet', async () => {
 })
 
 test('daily pool: keeps the day, records who joined and who left', async () => {
-  const { refreshPool } = await import('./council-t3.mjs')
+  const { refreshPool } = await import('./panel-t3.mjs')
   const t0 = Date.parse('2026-11-06T06:00:00Z')
   const a = refreshPool(null, ['b:free', 'a:free', 'a:free'], t0)
   assert.deepEqual(a.pool.models, ['a:free', 'b:free'])

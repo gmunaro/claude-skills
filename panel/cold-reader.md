@@ -1,6 +1,6 @@
 # Cold reader
 
-Reference for the `council` skill's comprehension route: finding out whether an outsider understands an artifact (post, store listing, screen, tutorial) and can act on it. It is a binary gate, with no score. In the Dawnbringer social routine it replaced, by council decision (8 of 8, 2026-11-09), a score-based hill climb that approved 0 of 61 posts.
+Reference for the `panel` skill's comprehension route: finding out whether an outsider understands an artifact (post, store listing, screen, tutorial) and can act on it. It is a binary gate, with no score. In the Dawnbringer social routine it replaced, by panel decision (8 of 8, 2026-11-09), a score-based hill climb that approved 0 of 61 posts.
 
 ## Steps
 

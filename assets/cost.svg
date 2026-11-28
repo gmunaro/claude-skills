@@ -1,34 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-label="Measured on 3,103 subagent runs: an Opus subagent costs 2 to 14 dollars per run against about 6 cents for Haiku; Opus was 95 percent of subagent spend; the main conversation was 72 percent of total cost">
-  <rect width="960" height="330" rx="20" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 374" role="img" aria-label="Measured on 7,439 subagent runs, priced at API-equivalent rates: an Opus run averaged 4.33 dollars against 4.5 cents for Haiku, about 96 times more; Haiku did 62 percent of the runs for 1.8 percent of subagent spend; Opus and Fable were 88 percent of it; the main conversation was 60 percent of total cost">
+  <rect width="960" height="374" rx="20" fill="#0d1117"/>
   <g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
-    <text x="40" y="50" font-size="22" font-weight="700" fill="#e6edf3">What 3,103 logged subagent runs showed</text>
+    <text x="40" y="50" font-size="22" font-weight="700" fill="#e6edf3">What 7,439 logged subagent runs showed</text>
     <text x="40" y="76" font-size="16" fill="#9da7b3">priced at API-equivalent rates</text>
 
-    <!-- tile 1 -->
-    <rect x="40" y="100" width="280" height="200" rx="14" fill="#161b22" stroke="#30363d"/>
-    <text x="64" y="158" font-size="44" font-weight="800" fill="#fb7185">50–200×</text>
-    <text x="64" y="190" font-size="17" font-weight="600" fill="#e6edf3">Opus vs Haiku, per run</text>
-    <rect x="64" y="212" width="232" height="14" rx="7" fill="#fb7185"/>
-    <text x="64" y="246" font-size="15" fill="#c9d1d9">Opus  $2–$14</text>
-    <rect x="64" y="262" width="5" height="14" rx="2.5" fill="#2dd4bf"/>
-    <text x="78" y="275" font-size="15" fill="#c9d1d9">Haiku  ~$0.06</text>
+    <!-- tile 1: both bars on one scale, 232 wide = $4.33, so Haiku is 232 * 0.045 / 4.33 = 2.4 -->
+    <rect x="40" y="100" width="280" height="244" rx="14" fill="#161b22" stroke="#30363d"/>
+    <text x="64" y="158" font-size="40" font-weight="800" fill="#fb7185">~96×</text>
+    <text x="64" y="190" font-size="17" font-weight="600" fill="#e6edf3">Opus vs Haiku,</text>
+    <text x="64" y="212" font-size="17" font-weight="600" fill="#e6edf3">average per run</text>
+    <rect x="64" y="234" width="232" height="14" rx="7" fill="#fb7185"/>
+    <text x="64" y="268" font-size="15" fill="#c9d1d9">Opus  $4.33</text>
+    <rect x="64" y="284" width="2.4" height="14" rx="1.2" fill="#2dd4bf"/>
+    <text x="76" y="297" font-size="15" fill="#c9d1d9">Haiku  $0.045</text>
 
-    <!-- tile 2 -->
-    <rect x="340" y="100" width="280" height="200" rx="14" fill="#161b22" stroke="#30363d"/>
-    <text x="364" y="158" font-size="44" font-weight="800" fill="#fbbf24">95%</text>
-    <text x="364" y="190" font-size="17" font-weight="600" fill="#e6edf3">of subagent spend was Opus</text>
-    <rect x="364" y="212" width="232" height="14" rx="7" fill="#30363d"/>
-    <rect x="364" y="212" width="220" height="14" rx="7" fill="#fbbf24"/>
-    <text x="364" y="252" font-size="15" fill="#c9d1d9">The cost is the cache re-read on</text>
-    <text x="364" y="274" font-size="15" fill="#c9d1d9">every turn of a long run, not output.</text>
+    <!-- tile 2: track = all subagent spend, fill = Haiku's 1.8% (232 * 0.018 = 4.2) -->
+    <rect x="340" y="100" width="280" height="244" rx="14" fill="#161b22" stroke="#30363d"/>
+    <text x="364" y="158" font-size="40" font-weight="800" fill="#fbbf24">62%<tspan dx="8" dy="-4" font-size="26" font-weight="700" fill="#9da7b3">→</tspan><tspan dx="8" dy="4">1.8%</tspan></text>
+    <text x="364" y="190" font-size="17" font-weight="600" fill="#e6edf3">Haiku did 62% of the runs</text>
+    <text x="364" y="212" font-size="17" font-weight="600" fill="#e6edf3">for 1.8% of subagent spend</text>
+    <clipPath id="spend-track"><rect x="364" y="234" width="232" height="14" rx="7"/></clipPath>
+    <rect x="364" y="234" width="232" height="14" rx="7" fill="#30363d"/>
+    <rect x="364" y="234" width="4.2" height="14" fill="#fbbf24" clip-path="url(#spend-track)"/>
+    <text x="364" y="274" font-size="15" fill="#c9d1d9">Opus and Fable were 88% of it.</text>
+    <text x="364" y="296" font-size="15" fill="#c9d1d9">The cost is the cache re-read on</text>
+    <text x="364" y="318" font-size="15" fill="#c9d1d9">every turn of a long run, not output.</text>
 
-    <!-- tile 3 -->
-    <rect x="640" y="100" width="280" height="200" rx="14" fill="#161b22" stroke="#30363d"/>
-    <text x="664" y="158" font-size="44" font-weight="800" fill="#a78bfa">72%</text>
-    <text x="664" y="190" font-size="17" font-weight="600" fill="#e6edf3">of total cost: main conversation</text>
-    <rect x="664" y="212" width="232" height="14" rx="7" fill="#30363d"/>
-    <rect x="664" y="212" width="167" height="14" rx="7" fill="#a78bfa"/>
-    <text x="664" y="252" font-size="15" fill="#c9d1d9">Over 30 days. Long sessions re-read</text>
-    <text x="664" y="274" font-size="15" fill="#c9d1d9">their whole context on every turn.</text>
+    <!-- tile 3: fill = 60% of the track (232 * 0.60 = 139.2) -->
+    <rect x="640" y="100" width="280" height="244" rx="14" fill="#161b22" stroke="#30363d"/>
+    <text x="664" y="158" font-size="40" font-weight="800" fill="#a78bfa">60%</text>
+    <text x="664" y="190" font-size="17" font-weight="600" fill="#e6edf3">of total cost:</text>
+    <text x="664" y="212" font-size="17" font-weight="600" fill="#e6edf3">main conversation</text>
+    <rect x="664" y="234" width="232" height="14" rx="7" fill="#30363d"/>
+    <rect x="664" y="234" width="139.2" height="14" rx="7" fill="#a78bfa"/>
+    <text x="664" y="274" font-size="15" fill="#c9d1d9">Long sessions re-read their whole</text>
+    <text x="664" y="296" font-size="15" fill="#c9d1d9">context on every turn.</text>
   </g>
 </svg>

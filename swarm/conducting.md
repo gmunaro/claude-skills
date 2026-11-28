@@ -20,10 +20,10 @@ Reference for the `swarm` skill. The router, the parallelism limits and the prom
 
 ## Workstreams in threads
 
-A common workstream opens in Opus. A workstream that creates or edits SVG opens in Fable 5.2 high, or hands the SVG to the `svg-artist` agent. The brief of a workstream follows CLAUDE.md (final done condition, council line, destination of the notice) and carries three more things:
+A common workstream opens in Opus. A workstream that creates or edits SVG opens in Fable 5.2 xhigh, or hands the SVG to the `svg-artist` agent. The brief of a workstream follows CLAUDE.md (final done condition, panel line, destination of the notice) and carries three more things:
 
 - **Push.** The brief says whether the workstream may push its own branch. If it may, the branch goes up before each notice: a commit that exists only locally disappears with the thread.
-- **The notice destination also in a file.** Besides the id in the brief, the current conductor's threadId is kept in a project file, which the brief, the scheduled tasks and the flow documents cite by path. Whoever sends a notice checks the id there at the moment of sending, and a conductor taking over writes their own id to that file before any other step. With the literal id copied into several places, the notices keep going to the old thread when the conductor changes.
+- **The notice destination also in a file.** Besides the id in the brief, the current conductor's threadId is kept in a project file, which the brief, the scheduled tasks and the flow documents cite by path. Whoever sends a notice checks the id there at the moment of sending, and a conductor taking over writes their own id to that file before any other step. With only the literal id copied into several places, the notices keep going to the old thread when the conductor changes.
 - **What stays untouched in the owner's environment**, when the workstream works on their device or PC: the game save, installed apps, their data.
 
 A notice that only relays information goes together with the next useful message: waking a thread re-reads its whole context. Finished work becomes a PR; the `archive/` tag from CLAUDE.md is only for what closes without a merge.

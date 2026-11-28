@@ -22,7 +22,7 @@ A pre-mortem is only worth it if the result changes the plan. If the plan is not
 3. **Merge.** Combine the lists and remove duplicate causes. Sort by probability times impact.
 4. **Apply.**
    - The top 7 causes become acceptance criteria or tasks in the plan.
-   - A cause with a runnable check becomes a test or script, and serves as the oracle for `/ab` and `/ladder`.
+   - A cause with a runnable check becomes a test or script, and serves as the oracle for the A/B and the ladder in `swarm` (`../swarm/ab.md` and `../swarm/ladder.md`).
    - A cause with no check goes to the owner, to accept the risk or define the check.
    - Record the reason for each discarded cause.
 5. **Record.** One line in the `swarm` scoreboard with the method `premortem` and how many causes went into the plan.

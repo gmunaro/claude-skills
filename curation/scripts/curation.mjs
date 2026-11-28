@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Curation: the paid council that judges image, audio and video. Node 24+, no dependencies.
+// Curation: the paid panel that judges image, audio and video. Node 24+, no dependencies.
 //
 //   node curation.mjs jury --category image|audio|video
 //   node curation.mjs build-jury --category C --scores scores.json [--current-claude]   (rebuilds the snapshot)
@@ -11,7 +11,7 @@
 // Non-Claude models go straight to the OpenRouter API (the OpenCode route does not deliver audio or video; see SKILL.md).
 // Claude goes through CLIProxyAPI (subscription), after a real probe with the media; without access it stays out of the
 // round (no paid fallback), unless --claude-openrouter sends it to OpenRouter with a warning. Validation, quorum, counts
-// and the table are the council's.
+// and the table are the panel's.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -19,12 +19,12 @@ import { createHash, randomBytes } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const COUNCIL = path.join(HERE, '..', '..', 'council', 'scripts')
-const imp = (f) => import(pathToFileURL(path.join(COUNCIL, f)).href)
-const { decisionPacket, votePacket, validateDecision, validateReview, validateVotes, extractJson, agreement } = await imp('council-t3.mjs')
+const PANEL = path.join(HERE, '..', '..', 'panel', 'scripts')
+const imp = (f) => import(pathToFileURL(path.join(PANEL, f)).href)
+const { decisionPacket, votePacket, validateDecision, validateReview, validateVotes, extractJson, agreement } = await imp('panel-t3.mjs')
 const { tally, quorumByAnswer } = await imp('tally.mjs')
 const { weights } = await imp('weights.mjs')
-const { renderTable } = await imp('council-table.mjs')
+const { renderTable } = await imp('panel-table.mjs')
 import { buildContext, contextBlock, anonymizeOptions, checkOptionsText, categoryWarnings } from './context.mjs'
 
 export const CATEGORIES = ['image', 'audio', 'video']
@@ -70,7 +70,7 @@ export function readJury(category) {
 
 /**
  * Published weight for curation: the category's primary benchmark score, with source, version and date.
- * Passed to the council's weights(), tally() and renderTable() in place of the Intelligence Index.
+ * Passed to the panel's weights(), tally() and renderTable() in place of the Intelligence Index.
  */
 export const publishedFor = (benchmark) => (i) => Number.isFinite(i?.value) && i.value >= 0 && i.scale === benchmark
   && Boolean(String(i.version ?? '').trim()) && Number.isFinite(Date.parse(i.queried_at)) && /^https?:\/\//.test(i.source ?? '')
@@ -190,7 +190,7 @@ export function message(input, mode, rotation = 0, items = null) {
   return blocks
 }
 
-/** Per-category scores packet (hill climb): objective, context, rubric with anchors and the council's response format. */
+/** Per-category scores packet (hill climb): objective, context, rubric with anchors and the panel's response format. */
 export function scoresPacket({ objective, context = '', categories, anchors = '' }) {
   if (!objective || !Array.isArray(categories) || !categories.length) throw new Error('scores: objective and categories are required')
   const example = { overall_score: 7, scores: categories.map((category) => ({ category, score: 7, gap: 'what prevents a higher score' })),
@@ -354,7 +354,7 @@ export function juryChanges(snap, catalog, category) {
 /**
  * Runs a complete round. Before: current catalog (accepted media, price), projected cost <= cap, Claude probe.
  * During: everyone in parallel; a call only starts if the measured spend plus what is reserved fits under the cap.
- * After: collection.json in the council's format, the result, cost.json and table.html.
+ * After: collection.json in the panel's format, the result, cost.json and table.html.
  */
 export async function run({ category, input, out, cap, mode = 'decision', items = null, estimateOnly = false, fetchFn = fetch, catalog = null, context = null, seed = null, claudeOpenrouter = false }) {
   if (!(Number.isFinite(cap) && cap > 0)) throw new Error(`invalid cap: ${cap} (a number greater than zero, in $)`)
@@ -417,7 +417,7 @@ ${input.artifact ?? ''}` }
     const blocks = blocksOf(m)
     const call = () => (m.route === 'proxy-claude' ? callClaudeProxy(m, blocks, { fetchFn }) : callOpenRouter(m, blocks, { fetchFn }))
     let r = await call()
-    // One resend with the same packet when the JSON came back invalid or truncated (council rule), if it fits under the cap.
+    // One resend with the same packet when the JSON came back invalid or truncated (panel rule), if it fits under the cap.
     if (!r.error && validate(mode, extractJson(r.text), input, items).length && spent + r.cost_usd + reserved <= cap) {
       const firstCost = r.cost_usd
       spent += firstCost

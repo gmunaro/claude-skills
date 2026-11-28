@@ -35,7 +35,7 @@ test('snapshot expires after 24h and future dates are not valid', () => {
 })
 
 test('429 error does not loop or overwrite the previous snapshot', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'council-aa-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'panel-aa-test-'))
   const cacheFile = path.join(dir, 'index.json')
   const previous = JSON.stringify({ queried_at: '2020-01-01', models: [{ value: 1 }] })
   fs.writeFileSync(cacheFile, previous)
@@ -48,7 +48,7 @@ test('429 error does not loop or overwrite the previous snapshot', async () => {
 })
 
 test('current cache avoids GET; --force requires a new query', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'council-aa-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'panel-aa-test-'))
   const cacheFile = path.join(dir, 'index.json')
   fs.writeFileSync(cacheFile, JSON.stringify({ queried_at: new Date().toISOString(), models: [] }))
   const fetcher = async () => { throw new Error('GET performed') }

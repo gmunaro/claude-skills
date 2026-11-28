@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Generation prompt: a recommendation built from the jury's critiques, a council review of it, and a one-iteration loop.
-// Node 24+, no dependencies. The council is dispatched by the conductor in T3 (delegate_task), not by this script:
-// the review has two file phases (prepareReview -> council -> applyReview) and the loop is a
+// Generation prompt: a recommendation built from the jury's critiques, a panel review of it, and a one-iteration loop.
+// Node 24+, no dependencies. The panel is dispatched by the conductor in T3 (delegate_task), not by this script:
+// the review has two file phases (prepareReview -> panel -> applyReview) and the loop is a
 // state machine in loop.json that the conductor advances stage by stage.
 //
 //   node prompt.mjs critiques --folder round [--options A,B] [--origin origin.json]
@@ -35,7 +35,7 @@ import { pathToFileURL } from 'node:url'
 import { callClaudeProxy, CURRENT_CLAUDE } from './curation.mjs'
 import { contextBlock } from './context.mjs'
 
-const { votePacket, extractJson } = await import(new URL('../../council/scripts/council-t3.mjs', import.meta.url).href)
+const { votePacket, extractJson } = await import(new URL('../../panel/scripts/panel-t3.mjs', import.meta.url).href)
 
 const sha = (v) => createHash('sha256').update(v).digest('hex')
 const hasText = (v) => typeof v === 'string' && v.trim().length > 0
@@ -269,11 +269,11 @@ export async function recommendPrompt({ critiques, context, generator, previousP
   return rec
 }
 
-// ---------- A7: council review ----------
+// ---------- A7: panel review ----------
 
 /**
- * Review phase 1: writes items.json (one change = one item to vote on) and packet.txt (the council's votePacket)
- * to `out`. The conductor dispatches the council with those two files. `context` must be the one used for the recommendation (sha checked);
+ * Review phase 1: writes items.json (one change = one item to vote on) and packet.txt (the panel's votePacket)
+ * to `out`. The conductor dispatches the panel with those two files. `context` must be the one used for the recommendation (sha checked);
  * `critiques` is optional (default: the ones saved in prompt.json).
  */
 export function prepareReview(promptJson, { context, critiques = null, out }) {
@@ -323,9 +323,9 @@ function lineDiff(before, after) {
 }
 
 /**
- * Review phase 2: reads the council's agreement and writes prompt-revised.json.
+ * Review phase 2: reads the panel's agreement and writes prompt-revised.json.
  * A change goes in only with decision 'apply' and a mean >= 7 (the file's threshold can only raise that floor; F1).
- * All approved: the text is the recommended prompt the council voted on, with no new call. Partly approved: `call` recomposes
+ * All approved: the text is the recommended prompt the panel voted on, with no new call. Partly approved: `call` recomposes
  * from the previous prompt + the approved changes and returns `applied`; a list that differs from the approved ones gets one resend and, if
  * it persists, the state is no_recommendation (F2). The line diff against the previous prompt is kept in `diff`.
  * Without quorum (or with the conductor's decision pending) nothing goes in: state no_quorum.
@@ -385,7 +385,7 @@ export async function applyReview(promptJson, agreementJson, { call = defaultCal
 
 export const STAGES = ['judge', 'recommend', 'review', 'generate', 'judge_final']
 /**
- * Failure states; all of them end the iteration before spending more. no_quorum (run/council); insufficient (judge and
+ * Failure states; all of them end the iteration before spending more. no_quorum (run/panel); insufficient (judge and
  * judge_final); none_applied and no_recommendation (review: regenerating with the same prompt teaches nothing); zero_candidates,
  * cap_exceeded, no_key and no_video_access (generate). Divergence is not a failure: at judge, loop-chosen breaks the tie; at
  * judge_final, loop-winner replaces the current asset with the one with the highest mean if it beats the current one's; in both the stage is recorded ok.

@@ -4,7 +4,7 @@
   "version": "arXiv 2604.05015v1, Table 1, Non-Lin Score, no subtitles (wo sub)",
   "source": "https://arxiv.org/html/2604.05015v1",
   "queried_at": "2026-11-07T00:00:00Z",
-  "reason": "2026 version of Video-MME, measured by the authors under the same protocol for every model, with a metric that penalizes lucky guesses; no subtitles is the closest to a gameplay clip. Chosen by the quick council of 2026-11-07 (decision A, 95.8% of valid weight, 12 opinions; C:/tmp/curadoria/conselho-video/rodada1/decisao.json) over self-reported VideoMMMU via aggregators. Research: C:/tmp/curadoria/pesquisa-video.md."
+  "reason": "2026 version of Video-MME, measured by the authors under the same protocol for every model, with a metric that penalizes lucky guesses; no subtitles is the closest to a gameplay clip. Chosen by the quick panel of 2026-11-07 (decision A, 95.8% of valid weight, 12 opinions; C:/tmp/curadoria/conselho-video/rodada1/decisao.json) over self-reported VideoMMMU via aggregators. Research: C:/tmp/curadoria/pesquisa-video.md."
  },
  "models": [
   {

@@ -1,4 +1,4 @@
-// Weight of each council review. Owner request (2026-11-06): variety is good in the vote and no
+// Weight of each panel review. Owner request (2026-11-06): variety is good in the vote and no
 // model goes without a voice. Three levels, in this order of preference:
 //   published: Artificial Analysis Intelligence Index, weight = index;
 //   estimated: index calibrated from another benchmark against anchors with a published index, weight = estimate x ESTIMATE_DISCOUNT;

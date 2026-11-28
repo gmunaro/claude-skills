@@ -3,7 +3,7 @@
 // Analysis itself measures (GPQA, HLE, SciCode, LCR, IFBench, tau2, Terminal-Bench Hard), read from the
 // public pages, and calibrates log-linearly against the models that have a published index and the same benchmarks.
 //
-//   node estimate-indices.mjs --targets targets.json [--out ~/.cache/council/estimated-indices.json]
+//   node estimate-indices.mjs --targets targets.json [--out ~/.cache/panel/estimated-indices.json]
 //
 // targets.json: { "<OpenRouter id>": "<AA slug>" }. A model without an AA page is left out: it gets the floor.
 import { createHash } from 'node:crypto'
@@ -60,7 +60,7 @@ async function main() {
   const opt = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1] }
   if (!opt('--targets')) throw new Error('--targets is required')
   const targets = JSON.parse(fs.readFileSync(path.resolve(opt('--targets')), 'utf8'))
-  const out = path.resolve(opt('--out') ?? path.join(os.homedir(), '.cache/council/estimated-indices.json'))
+  const out = path.resolve(opt('--out') ?? path.join(os.homedir(), '.cache/panel/estimated-indices.json'))
   const records = {}
   const pages = []
   for (const url of [BASE, ...Object.values(targets).map((s) => `${BASE}/${s}`)]) {

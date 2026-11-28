@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-// Council on T3: builds the delegation plan (free models through OpenCode and Claude through claudeAgent),
+// Panel on T3: builds the delegation plan (free models through OpenCode and Claude through claudeAgent),
 // records the returned taskIds and lists what is still left to dispatch. Node 24+, no dependencies.
 //
-//   node council-t3.mjs prepare --thread ID --prompt packet.txt --output new-dir [options]
-//   node council-t3.mjs pending --plan dir/plan-t3.json [--group claude|free] [--max N]
-//   node council-t3.mjs register --plan dir/plan-t3.json --id clientRequestId (--task taskId | --error msg | --failure notification-text)
-//   node council-t3.mjs register --plan dir/plan-t3.json --batch results.json
-//   node council-t3.mjs collect --plan dir/plan-t3.json --categories a,b,c [--round N]
-//   node council-t3.mjs vote-packet --items items.json --artifact current.txt --out packet.txt
-//   node council-t3.mjs collect --plan voting/plan-t3.json --items items.json
-//   node council-t3.mjs agreement --plan voting/plan-t3.json --items items.json [--threshold 7]
-//   node council-t3.mjs decision-packet --input decision-input.json --out packet.txt   (writes one rotation per option)
-//   node council-t3.mjs collect --plan decision/plan-t3.json --options A,B --categories a,b   (then: tally.mjs)
-//   node council-t3.mjs cycle --plan dir/plan-t3.json (same flags as collect)      (collect + pending)
-//   node council-t3.mjs close --plan dir/plan-t3.json (same flags as collect)      (closes before the deadline)
-//   node council-t3.mjs history [--collections a/collection.json,b/collection.json]  (reliability of the free models)
-//   node council-t3.mjs pool [--force]                                             (the day's free pool: who joined/left)
+//   node panel-t3.mjs prepare --thread ID --prompt packet.txt --output new-dir [options]
+//   node panel-t3.mjs pending --plan dir/plan-t3.json [--group claude|free] [--max N]
+//   node panel-t3.mjs register --plan dir/plan-t3.json --id clientRequestId (--task taskId | --error msg | --failure notification-text)
+//   node panel-t3.mjs register --plan dir/plan-t3.json --batch results.json
+//   node panel-t3.mjs collect --plan dir/plan-t3.json --categories a,b,c [--round N]
+//   node panel-t3.mjs vote-packet --items items.json --artifact current.txt --out packet.txt
+//   node panel-t3.mjs collect --plan voting/plan-t3.json --items items.json
+//   node panel-t3.mjs agreement --plan voting/plan-t3.json --items items.json [--threshold 7]
+//   node panel-t3.mjs decision-packet --input decision-input.json --out packet.txt   (writes one rotation per option)
+//   node panel-t3.mjs collect --plan decision/plan-t3.json --options A,B --categories a,b   (then: tally.mjs)
+//   node panel-t3.mjs cycle --plan dir/plan-t3.json (same flags as collect)      (collect + pending)
+//   node panel-t3.mjs close --plan dir/plan-t3.json (same flags as collect)      (closes before the deadline)
+//   node panel-t3.mjs history [--collections a/collection.json,b/collection.json]  (reliability of the free models)
+//   node panel-t3.mjs pool [--force]                                             (the day's free pool: who joined/left)
 //
 // The script does not call delegate_task: that tool only exists for the orchestrator. It writes the frozen
 // plan, and the orchestrator runs `pending`, dispatches in parallel and returns the IDs with `register`.
@@ -29,7 +29,7 @@ import { pathToFileURL } from 'node:url'
 import { weights } from './weights.mjs'
 import { quorumByAnswer } from './tally.mjs'
 
-export const MARKER = '[COUNCIL_FREE_ONLY]'
+export const MARKER = '[PANEL_FREE_ONLY]'
 export const PROXY = 'http://127.0.0.1:8317/v1'
 // Default Claude lineup, set by the owner on 2026-11-06: no Fable and no Opus high.
 export const CLAUDE_DEFAULT = [
@@ -54,8 +54,8 @@ const AWAITING_RESEND = 'awaiting resend'
 // Reliability: a free model with at least 3 attempts in the last 14 days and fewer than 1/3 valid reviews
 // is left out of the lineup. After 14 days without an attempt, it comes back on its own.
 export const RELIABILITY = { windowDays: 14, minAttempts: 3, minRate: 1 / 3 }
-const HISTORY_FILE = () => path.join(os.homedir(), '.cache/council/history.json')
-const POOL_FILE = () => path.join(os.homedir(), '.cache/council/free-pool.json')
+const HISTORY_FILE = () => path.join(os.homedir(), '.cache/panel/history.json')
+const POOL_FILE = () => path.join(os.homedir(), '.cache/panel/free-pool.json')
 const POOL_CHANGES_MAX = 60
 
 const sha = (value) => createHash('sha256').update(value).digest('hex')
@@ -160,7 +160,7 @@ export function indexFor(job, snapshot, aliases = {}) {
 
 /**
  * Estimated index from another benchmark, for models without a published index. File
- * ~/.cache/council/estimated-indices.json, key `[model, effort]` as JSON or the model ID.
+ * ~/.cache/panel/estimated-indices.json, key `[model, effort]` as JSON or the model ID.
  */
 export function estimateFor(job, estimates = {}) {
   return estimates[JSON.stringify([job.model, job.effort])] ?? estimates[job.model] ?? null
@@ -184,7 +184,7 @@ export function taskText(packetPath, group, phase = 'review') {
  * Frozen plan. The clientRequestId depends on thread, packet, task, model and effort.
  * `packets` ([{ path, prompt }]) distributes the packet rotations round-robin in call order.
  */
-export function buildPlan({ jobs, runtimeModels, packetPath, prompt, packets, threadId, label = 'Council', phase = 'review',
+export function buildPlan({ jobs, runtimeModels, packetPath, prompt, packets, threadId, label = 'Panel', phase = 'review',
   snapshot = null, aliases = {}, estimates = {}, controllerContext = {}, excluded = [] }) {
   if (typeof threadId !== 'string' || !/^[a-zA-Z0-9_:%.-]+$/.test(threadId)) throw new Error('Invalid thread ID')
   const allPackets = packets ?? [{ path: packetPath, prompt }]
@@ -200,7 +200,7 @@ export function buildPlan({ jobs, runtimeModels, packetPath, prompt, packets, th
     const packet = calls.length % allPackets.length
     const { path: packetFile, prompt: content } = allPackets[packet]
     const task = taskText(packetFile, j.group, phase)
-    const clientRequestId = `council-${sha(`${threadId}\0${sha(content)}\0${task}\0${j.model}\0${j.effort}`).slice(0, 40)}`
+    const clientRequestId = `panel-${sha(`${threadId}\0${sha(content)}\0${task}\0${j.model}\0${j.effort}`).slice(0, 40)}`
     const target = j.group === 'claude'
       ? { providerInstanceId: 'claudeAgent', model: j.model, options: { effort: j.effort } }
       : { providerInstanceId: 'opencode', model: `openrouter/${j.model}`,
@@ -346,7 +346,7 @@ export function validateVotes(review, ids) {
 }
 
 
-/** Validates a decision council vote: an option or X, confidence, reasons and a 1-10 score per option x category. */
+/** Validates a decision panel vote: an option or X, confidence, reasons and a 1-10 score per option x category. */
 export function validateDecision(review, options, categories) {
   if (!review || typeof review !== 'object') return ['no JSON']
   const problems = []
@@ -369,7 +369,7 @@ export function validateDecision(review, options, categories) {
 }
 
 /**
- * Decision council packet. input = { question, options: [{ id, text }], categories, evidence, mode }.
+ * Decision panel packet. input = { question, options: [{ id, text }], categories, evidence, mode }.
  * Neutral anchors; no cutoff, count, lineup or conductor preference. `quick` asks for a short review.
  */
 export function decisionPacket({ question, options, categories, evidence, mode = 'quick' }, rotation = 0) {
@@ -598,7 +598,7 @@ function writeHistory(id, at, entries) {
 
 export function dispatchMessage(planPath, digest, count, phase = 'review') {
   // The free-only marker belongs to the OpenCode children and never goes in the orchestrator's message.
-  return `Automatic council dispatch requested by the owner. Use this same thread as the parent of the subagents.\nLocal plan: ${JSON.stringify(planPath)}\nPlan SHA-256: ${digest}\nThere are ${count} delegate_task calls. Run \`node council-t3.mjs pending --plan <plan>\`, execute the listed calls in parallel with identical parameters and register each taskId or error with \`register\`. On each notification, record the failure with \`register --failure\` when there is one, run \`collect\` and \`pending\` again and dispatch the next wave. Do not use create_threads or t3_thread_launch and do not substitute direct HTTP. controller_context is private to the orchestrator. Wait for the native notifications, no polling. Collect the reviews, validate the format and present the HTML table by model/effort with score, critique/suggestion count, index, weighted score and contribution. Do not invent scores or discard low scores. ${phase === 'definition' ? 'This phase evaluates the experiment DEFINITION; the main problem loop stays blocked until approval bound to the hash.' : 'Continue within the phase recorded in the plan.'}`
+  return `Automatic panel dispatch requested by the owner. Use this same thread as the parent of the subagents.\nLocal plan: ${JSON.stringify(planPath)}\nPlan SHA-256: ${digest}\nThere are ${count} delegate_task calls. Run \`node panel-t3.mjs pending --plan <plan>\`, execute the listed calls in parallel with identical parameters and register each taskId or error with \`register\`. On each notification, record the failure with \`register --failure\` when there is one, run \`collect\` and \`pending\` again and dispatch the next wave. Do not use create_threads or t3_thread_launch and do not substitute direct HTTP. controller_context is private to the orchestrator. Wait for the native notifications, no polling. Collect the reviews, validate the format and present the HTML table by model/effort with score, critique/suggestion count, index, weighted score and contribution. Do not invent scores or discard low scores. ${phase === 'definition' ? 'This phase evaluates the experiment DEFINITION; the main problem loop stays blocked until approval bound to the hash.' : 'Continue within the phase recorded in the plan.'}`
 }
 
 // ---------- I/O ----------
@@ -730,7 +730,7 @@ async function prepare(flags) {
     runtime = await opencodeRuntime(flags['opencode-url'] ?? 'auto', directory)
     const { config, providers } = runtime
     const plugins = config.plugin ?? []
-    if (!plugins.some((p) => (Array.isArray(p) ? p[0] : p).includes('council-free-only.ts'))
+    if (!plugins.some((p) => (Array.isArray(p) ? p[0] : p).includes('panel-free-only.ts'))
       || config.provider?.openrouter?.options?.baseURL !== PROXY) throw new Error('Free-only/proxy protection missing in OpenCode')
     const free = new Set(freeJobs(catalog.data, proxyIds).jobs.map((j) => j.model))
     for (const name of ['title', 'summary', 'compaction']) {
@@ -756,7 +756,7 @@ async function prepare(flags) {
 
   const probes = claude.length && !flags['no-claude-probe'] ? [await probeClaude(flags['probe-model'] ?? 'claude-haiku-5-5', key)] : []
 
-  const cache = path.join(os.homedir(), '.cache/council')
+  const cache = path.join(os.homedir(), '.cache/panel')
   const snapshot = readJsonIf(path.join(cache, 'intelligence-index.json'))
   const aliases = readJsonIf(path.join(cache, 'mappings.json')) ?? {}
   const estimates = readJsonIf(path.join(cache, 'estimated-indices.json')) ?? {}
@@ -767,7 +767,7 @@ async function prepare(flags) {
     : prompts.map((_, i) => path.join(out, prompts.length === 1 ? 'packet.md' : `packet-${i + 1}.md`).replaceAll('\\', '/'))
   const packets = prompts.map((prompt, i) => ({ path: packetPaths[i], prompt }))
   const plan = buildPlan({ jobs: [...inventory.jobs, ...claude], runtimeModels, packets, threadId: flags.thread,
-    label: flags.label ?? 'Council', phase: flags.phase ?? 'review', snapshot: snapshotValid ? snapshot : null, aliases, estimates,
+    label: flags.label ?? 'Panel', phase: flags.phase ?? 'review', snapshot: snapshotValid ? snapshot : null, aliases, estimates,
     excluded: inventory.excluded, controllerContext: flags.context ? JSON.parse(fs.readFileSync(path.resolve(flags.context), 'utf8')) : {} })
   plan.created_at = new Date().toISOString()
   plan.inventory = { opencode: runtime?.url ?? null, openrouter_catalog: !noFree, claude_probes: probes,
@@ -823,7 +823,7 @@ function registerCmd(flags) {
 }
 
 /**
- * Reads each subagent's result through the T3 CLI, validates and writes collection.json in the format of council-table.mjs.
+ * Reads each subagent's result through the T3 CLI, validates and writes collection.json in the format of panel-table.mjs.
  * Reads run in parallel (8 at a time), each capped at 30 s, and the whole call capped at 2 min:
  * whatever does not fit stays as it was in the previous collection and is read next time. Valid and invalid
  * reviews already read from the same task are not reread. A model T3 refused at dispatch (`model_unavailable`)
@@ -848,7 +848,7 @@ async function collect(flags) {
   const options = flags.options ? flags.options.split(',').map((o) => o.trim()).filter(Boolean) : null
   if (options && !categories.length) throw new Error('--options requires --categories')
   const validate = (r) => (ids ? validateVotes(r, ids) : options ? validateDecision(r, options, categories) : validateReview(r, categories))
-  const snap = readJsonIf(path.join(os.homedir(), '.cache/council/intelligence-index.json'))
+  const snap = readJsonIf(path.join(os.homedir(), '.cache/panel/intelligence-index.json'))
   const dir = path.join(path.dirname(planFile), 'responses')
   fs.mkdirSync(dir, { recursive: true })
   const excluded = []
@@ -952,7 +952,7 @@ function votePacketCmd(flags) {
   console.log(JSON.stringify({ packet: out, items: items.length }))
 }
 
-/** Writes the decision council packet from { question, options, categories, evidence, mode }. */
+/** Writes the decision panel packet from { question, options, categories, evidence, mode }. */
 function decisionPacketCmd(flags) {
   for (const k of ['input', 'out']) if (!flags[k]) throw new Error(`--${k} is required`)
   const out = path.resolve(flags.out)
@@ -993,7 +993,7 @@ async function main() {
   if (cmd === 'vote-packet') return votePacketCmd(flags)
   if (cmd === 'agreement') return agreementCmd(flags)
   if (cmd === 'decision-packet') return decisionPacketCmd(flags)
-  console.error('Usage: council-t3.mjs prepare|pending|register|collect|cycle|close|history|pool|vote-packet|agreement|decision-packet (see the file header)')
+  console.error('Usage: panel-t3.mjs prepare|pending|register|collect|cycle|close|history|pool|vote-packet|agreement|decision-packet (see the file header)')
   process.exitCode = 2
 }
 

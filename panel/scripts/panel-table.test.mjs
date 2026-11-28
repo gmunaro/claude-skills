@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renderTable, tableRows } from './council-table.mjs'
+import { renderTable, tableRows } from './panel-table.mjs'
 import vm from 'node:vm'
 
 const index = (value) => ({ value, scale: 'Artificial Analysis Intelligence Index', version: '5.0.1',

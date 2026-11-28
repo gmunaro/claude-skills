@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Lint of an evaluation packet before dispatch (hill-climb.md, "Packet with enough material").
+// Lint of an evaluation packet before dispatch (free-pipeline.md, section "4. Packet").
 //
 //   node lint-packet.mjs --packet packet.txt [--forbidden "Fable,12 pairs"] [--sections "## Evidence,## Scenario"] [--no-rubric]
 //
-// A decision packet (council-t3.mjs decision-packet) has no embedded rubric:
+// A decision packet (panel-t3.mjs decision-packet) has no embedded rubric:
 //   node lint-packet.mjs --packet packet.txt --sections "## Options,## Evidence,## How to respond" --no-rubric
 //
 // Fails (exit 1) when a required section is missing, a forbidden term appears (removed name, outdated number),
