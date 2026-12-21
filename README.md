@@ -1,11 +1,11 @@
 # swarm + panel: a Claude Code workflow for running many agents cheaply
 
-<p align="center"><img src="assets/hero.svg" alt="swarm picks the cheapest model that can do the job; panel lets three jurors vote when no test can" width="100%"></p>
+<p align="center"><img src="assets/hero.svg" alt="swarm picks the cheapest model that can do the job; panel lets four jurors vote when no test can" width="100%"></p>
 
 Running many Claude Code subagents gets expensive fast, and most of the cost comes from how long agents run, not from which model they use. This repo is the workflow I (gmunaro) built around that, translated from Portuguese. I run it inside T3 Code; [`swarm/scoreboard.md`](swarm/scoreboard.md) is the log of those runs, public up to 2026-11-28. Two skills do most of the work:
 
 - **[`swarm`](swarm/SKILL.md)** decides *which model, which effort, which method* before any subagent is launched. It is a routing table of 18 task types, built from my own usage logs.
-- **[`panel`](panel/SKILL.md)** decides *which of these 2–4 options* when no test can. Three jurors (Opus, Gemini 4 Neon and Gemini Helium, all at high effort) vote alone, each seeing the options in a different order. The same trio refines a text or plan, and a blind vote between the old and new version decides whether a change is kept.
+- **[`panel`](panel/SKILL.md)** decides *which of these 2–4 options* when no test can. Four jurors (Opus, Sonnet, Gemini 4 Neon and Gemini Helium, all at high effort) vote alone, each seeing the options in a different order. The same jury refines a text or plan, and a blind vote between the old and new version decides whether a change is kept.
 
 Everything else here supports those two: the methods swarm routes to, the worker agents it launches, the hook that measures cost, a merge train for projects with many workstreams, and [`CLAUDE.md`](CLAUDE.md), the global instructions everything runs under.
 
@@ -42,11 +42,11 @@ Routing rules:
 
 ## How a decision is made
 
-<p align="center"><img src="assets/panel.svg" alt="panel: write a hunch first, build one packet, three jurors (Opus and two Geminis) vote alone with the options rotated, count the valid votes in quick or full mode; the result is a decision, a missing fact, a divergence or insufficient" width="100%"></p>
+<p align="center"><img src="assets/panel.svg" alt="panel: write a hunch first, build one packet, four jurors (Opus, Sonnet and two Geminis) vote alone with the options rotated, count the valid votes in quick or full mode; the result is a decision, a missing fact, a divergence or insufficient" width="100%"></p>
 
 The conductor writes the hunch before the vote. Every panel run logs the hunch next to the result. After 20 runs, if the hunch matched the panel more than 90% of the time, the plan is to run the panel only on decisions that are expensive to undo.
 
-The earlier version weighted many free models by their Artificial Analysis Intelligence Index. Its pipeline still exists in [`panel/free-pipeline.md`](panel/free-pipeline.md), because `curation` uses it to review generation prompts. It now runs with Claude only, one equal vote each until the 5.6 models have a published index; the free models join only with `--free yes`. Text decisions use the trio.
+The earlier version weighted many free models by their Artificial Analysis Intelligence Index. Its pipeline still exists in [`panel/free-pipeline.md`](panel/free-pipeline.md), because `curation` uses it to review generation prompts. It now runs with Claude only, one equal vote each until the 5.6 models have a published index; the free models join only with `--free yes`. Text decisions use the jury of four.
 
 ## Why it exists
 
@@ -86,7 +86,7 @@ Dropping Haiku removes the almost-free worker. From 2026-11-20 to 2026-12-21, a 
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | My global instructions (`~/.claude/CLAUDE.md`). Sets the conductor rules the skills assume. |
 | [`swarm/`](swarm/SKILL.md) | Router table, launch rules, prompt template, effort caps, quota handling. References: [`ab.md`](swarm/ab.md) (A/B between agent variants), [`ladder.md`](swarm/ladder.md) (escalation with an oracle), [`models.md`](swarm/models.md) (what is known about Opus 5.6 and Sonnet 5.6, plus the history of Fable and Gemini 4 Neon, with sources), [`conducting.md`](swarm/conducting.md) (large tasks and workstream threads), [`agents.md`](swarm/agents.md) (writing an agent definition), the [scoreboard](swarm/scoreboard.md) and its [archive](swarm/scoreboard-archive.md), and [`scripts/cota.mjs`](swarm/scripts/cota.mjs) (*cota* is Portuguese for quota; it reads the Claude quota from CLIProxyAPI, and its `--hook` mode can refuse launches on retired models; 3 tests). |
-| [`panel/`](panel/SKILL.md) | The trio vote (Opus plus two Geminis, with Claude substitutes), artifact refinement with a blind accept, and [`cold-reader.md`](panel/cold-reader.md) (does an outsider understand this?). [`free-pipeline.md`](panel/free-pipeline.md) and `scripts/` (Node, 65 tests) are the review pipeline that `curation` uses. |
+| [`panel/`](panel/SKILL.md) | The four-juror vote (Opus, Sonnet and two Geminis, with Claude substitutes), artifact refinement with a blind accept, and [`cold-reader.md`](panel/cold-reader.md) (does an outsider understand this?). [`free-pipeline.md`](panel/free-pipeline.md) and `scripts/` (Node, 65 tests) are the review pipeline that `curation` uses. |
 
 ### Methods swarm calls
 
@@ -136,7 +136,7 @@ What each part needs:
 | Part | Needs |
 |---|---|
 | `swarm`, the method skills, the agents | Nothing. They are instructions for Claude Code's `Agent` tool. |
-| `panel` (trio) | Optional: the Antigravity CLI (`agy`), signed in, for the two Gemini jurors. Without it, Opus medium and Sonnet high take their seats. |
+| `panel` | Optional: the Antigravity CLI (`agy`), signed in, for the two Gemini jurors. Without it, Opus medium and Sonnet medium take their seats. |
 | `swarm/scripts/cota.mjs` | Optional. [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) with your Claude accounts, to read the quota buckets. Without it, ignore the quota rules. To refuse launches on Haiku, Fable and Claude models older than 5.6, register `cota.mjs --hook` as a `PreToolUse` hook and create `~/.claude/cota/so-5-6.ativa`; that part does not need the proxy. |
 | Gemini 4 Neon as a worker | Optional and off by default. T3 Code with an Antigravity provider. |
 | `hooks/telemetria.mjs` | Optional. Register it as a `SubagentStop` hook in `~/.claude/settings.json` to get the per-subagent cost log. Its flags keep their Portuguese names (`--resumo`, `--sem-condutor`, `--desde`) because the skills cite them. |

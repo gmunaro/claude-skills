@@ -1,6 +1,6 @@
 # Review pipeline in T3
 
-Operating manual for the pipeline of Claude reviews, plus the free models when the owner asks for them, dispatched by `scripts/panel-t3.mjs` as tasks visible in T3 and counted by Intelligence Index weight. The default text panel does not use this pipeline: it runs the `Agent` trio described in [SKILL.md](SKILL.md). Use this manual in two cases:
+Operating manual for the pipeline of Claude reviews, plus the free models when the owner asks for them, dispatched by `scripts/panel-t3.mjs` as tasks visible in T3 and counted by Intelligence Index weight. The default text panel does not use this pipeline: it runs the jury of four votes described in [SKILL.md](SKILL.md). Use this manual in two cases:
 
 - `/curation` requires it (flow 7, prompt review, in `../curation/generation.md`), or imports the counting libraries (`panel-t3.mjs`, `tally.mjs`, `weights.mjs`, `panel-table.mjs`);
 - the owner asks for "panel free" by name: only then pass `--free yes` to `prepare`. Without the flag the round is Claude only, and everything below about free models, OpenCode and the pool does not apply.

@@ -5,7 +5,7 @@ description: Curation, the paid jury that judges and generates media (image, aud
 
 # Curation
 
-The panel judges text with a trio of votes. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The panel's rule does not change: the prompt review runs in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md)), with the panel's lineup.
+The panel judges text with a jury of four votes. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The panel's rule does not change: the prompt review runs in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md)), with the panel's lineup.
 
 Scripts are in `scripts/` (Node 24, no dependencies):
 
