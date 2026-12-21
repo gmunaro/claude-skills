@@ -20,7 +20,7 @@ Reference for the `swarm` skill. The router, the parallelism limits and the prom
 
 ## Workstreams in threads
 
-A common workstream opens in Opus. A workstream that creates or edits SVG opens in Fable 5.2 xhigh, or hands the SVG to the `svg-artist` agent. The brief of a workstream follows CLAUDE.md (final done condition, panel line, destination of the notice) and carries three more things:
+Every workstream opens in Opus medium (public-facing work, in high: `SKILL.md`) and hands SVG to the `svg-artist` agent. The brief of a workstream follows CLAUDE.md (final done condition, panel line, destination of the notice) and carries three more things:
 
 - **Push.** The brief says whether the workstream may push its own branch. If it may, the branch goes up before each notice: a commit that exists only locally disappears with the thread.
 - **The notice destination also in a file.** Besides the id in the brief, the current conductor's threadId is kept in a project file, which the brief, the scheduled tasks and the flow documents cite by path. Whoever sends a notice checks the id there at the moment of sending, and a conductor taking over writes their own id to that file before any other step. With only the literal id copied into several places, the notices keep going to the old thread when the conductor changes.

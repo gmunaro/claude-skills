@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent adversarial code reviewer (Sonnet 5.5, high; Opus high for auth, money, data loss or concurrency). Use proactively after a non-trivial change or before a PR/merge to hunt for real bugs, missed surfaces, scope creep and unverified claims in a diff. Use a fresh reviewer per batch. Read-only.
+description: Independent adversarial code reviewer (Sonnet high; Opus high for diffs written by Opus, auth, money, data loss or concurrency). Use proactively after a non-trivial change or before a PR/merge to hunt for real bugs, missed surfaces, scope creep and unverified claims in a diff. Use a fresh reviewer per batch. Read-only.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit
 model: sonnet

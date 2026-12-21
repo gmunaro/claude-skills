@@ -7,7 +7,12 @@
 //   node cota.mjs --linha     one line, for the SessionStart hook
 //   node cota.mjs --aplicar   also reorders the accounts' priority in the proxy (never disables an account)
 //                             (scheduled task "CLIProxy Cota", every 15 min)
-//   node cota.mjs --hook      PreToolUse hook for Agent/delegate_task: denies Fable only when the quota is closed
+//   node cota.mjs --hook      PreToolUse hook for Agent/delegate_task: checks the requested model (see vetoModelo)
+//
+// The "only Opus and Sonnet 5.6" rule (owner, 2026-12-21) applies while ~/.claude/cota/so-5-6.ativa exists
+// ("so ... ativa" = "only ... active"):
+//   turn on: touch ~/.claude/cota/so-5-6.ativa      turn off: delete the file
+// Without the file, the hook behaves as before: it denies only Fable, and only when Fable's quota is closed.
 //
 // Sources: the proxy's management API (live quota per account and per model, lost when the proxy restarts)
 // and, for accounts with no recent reading in the proxy, the Anthropic-Ratelimit-Unified-* headers in ClickHouse.
@@ -18,6 +23,7 @@
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const PROXY = 'http://127.0.0.1:8317/v0/management'
 const CLICKHOUSE = 'http://127.0.0.1:8123/'
@@ -25,6 +31,7 @@ const SEGREDOS = join(homedir(), '.t3/secrets')
 const DIR = join(homedir(), '.claude/cota')
 const ESTADO = join(DIR, 'estado.json')
 const MUDANCAS = join(DIR, 'mudancas.log')
+const SO_ATUAIS = join(DIR, 'so-5-6.ativa')
 const SEMANA = 7 * 24 * 3600 * 1000
 const CACHE_MS = 5 * 60 * 1000
 
@@ -32,6 +39,8 @@ const CACHE_MS = 5 * 60 * 1000
 // Pace is not a brake (owner, 2026-11-17): running out of quota before the reset is fine; what matters is the product.
 // There are only two states: "free" (some account has headroom) and "closed" (none).
 const LIMITE = 0.95
+/** Explicit owner request in the prompt. */
+const LIBERADO = /\[(?:model|fable):gmunaro\]/
 
 const H = 'Anthropic-Ratelimit-Unified-'
 const num = (v) => (v === undefined || v === '' || v === null ? null : Number(v))
@@ -164,7 +173,7 @@ async function estadoEmCache() {
 
 function linha({ veredito: v }) {
   const b = (x) => `${x.estado}${x.gasto !== null ? ` (${Math.round(x.gasto * 100)} of ${x.capacidade * 100}, across ${x.contas} account${x.contas > 1 ? 's' : ''})` : ''}, reset ${hora(x.proximo_reset)}`
-  return `Claude quota: general ${b(v.geral)}; Fable ${b(v.fable)}. Pace is not a brake; the limit is the PC (swarm).`
+  return `Claude quota: general ${b(v.geral)}. Pace is not a brake; the limit is the PC (swarm).`
 }
 
 /** Effective model of an Agent or delegate_task call. */
@@ -178,21 +187,49 @@ function modeloDe(input) {
   return readFileSync(def, 'utf8').match(/^model:\s*(\S+)/m)?.[1] ?? null
 }
 
+/** Version of a Claude id (claude-opus-5-5 → 5.05; claude-opus-5-10 → 5.1; claude-opus-4-20250514 → 4), or null if it is not a versioned Opus or Sonnet. */
+function versao(modelo) {
+  const m = /(?:opus|sonnet)-(\d+)(?:[-.](\d{1,2})(?!\d))?/i.exec(modelo)
+  return m ? Number(m[1]) + Number(m[2] ?? 0) / 100 : null
+}
+
+/**
+ * Reason to deny the model, or null if it may run. Denies Haiku, Fable and Claude older than 5.6; the aliases opus
+ * and sonnet, the inherited model (null) and other providers' models pass. `prompt` with [model:gmunaro] lets it through.
+ */
+export function vetoModelo(modelo, prompt = '') {
+  if (!modelo || LIBERADO.test(prompt)) return null
+  const relance = /haiku/i.test(modelo) ? 'model "sonnet", effort "low" (checks, triage, mechanical edit) or "medium" (reading, research)'
+    : /fable/i.test(modelo) ? 'model "opus", effort "xhigh" (SVG, UI, a bug where Opus high failed) or "high" (the rest)'
+    : /claude-3/i.test(modelo) || (versao(modelo) ?? 9) < 5.06 ? `model "${/sonnet/i.test(modelo) ? 'sonnet' : 'opus'}", with the same effort`
+    : null
+  return relance && `${modelo} is out of use: only Opus 5.6 and Sonnet 5.6 (owner, 2026-12-21). Relaunch with ${relance}.`
+}
+
+const negar = (motivo) => process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: motivo } }))
+
 async function hook() {
   let entrada = ''
   for await (const d of process.stdin) entrada += d
   const { tool_input: input = {} } = JSON.parse(entrada)
+  if (existsSync(SO_ATUAIS)) {
+    const veto = vetoModelo(modeloDe(input), JSON.stringify(input))
+    if (veto) negar(`${veto} Explicit owner request: [model:gmunaro] in the prompt.`)
+    return
+  }
   if (!/fable/i.test(modeloDe(input) ?? '')) return
-  if (/\[fable:gmunaro\]/.test(JSON.stringify(input))) return
+  if (LIBERADO.test(JSON.stringify(input))) return
   const { veredito: v } = await estadoEmCache()
   if (v.fable.estado !== 'closed') return
-  const motivo = `Fable quota closed until ${hora(v.fable.proximo_reset)}. Relaunch with model "opus", effort "high" (SVG: general-purpose Opus high).`
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `${motivo} (node ~/.claude/skills/swarm/scripts/cota.mjs; explicit owner request: [fable:gmunaro] in the prompt)` } }))
+  const motivo = `Fable quota closed until ${hora(v.fable.proximo_reset)}. Relaunch with model "opus", effort "xhigh" (SVG, UI) or "high".`
+  negar(`${motivo} (node ~/.claude/skills/swarm/scripts/cota.mjs; explicit owner request: [model:gmunaro] in the prompt)`)
 }
 
 const flag = (f) => process.argv.includes(f)
 
-if (flag('--hook')) {
+if (!process.argv[1] || import.meta.url !== pathToFileURL(process.argv[1]).href) {
+  // imported by the test: nothing to run
+} else if (flag('--hook')) {
   await hook().catch((e) => process.stderr.write(`cota: ${e.message}\n`))
 } else if (flag('--linha')) {
   await estadoEmCache().then((e) => console.log(linha(e))).catch((e) => console.log(`Claude quota: read failed (${e.message}).`))

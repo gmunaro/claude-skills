@@ -31,14 +31,13 @@ export const CATEGORIES = ['image', 'audio', 'video']
 export const DATA = path.join(HERE, '..', 'data')
 const OPENROUTER = 'https://openrouter.ai/api/v1'
 const PROXY = 'http://127.0.0.1:8317/v1'
-/** Current Claude models with vision (gmunaro's request, 2026-11-07; Fable 5.1 replaced by 5.2 on 2026-11-10): all of them join the image jury. OpenRouter id -> proxy id. */
+/** Current Claude models with vision (owner, 2026-12-21: only Opus and Sonnet 5.6): all of them join the image jury. OpenRouter id -> proxy id. */
 export const CURRENT_CLAUDE = {
-  'anthropic/claude-fable-5.2': 'claude-fable-5-2',
-  'anthropic/claude-opus-5.5': 'claude-opus-5-5',
-  'anthropic/claude-sonnet-5.5': 'claude-sonnet-5-5',
-  'anthropic/claude-haiku-5.5': 'claude-haiku-5-5',
+  'anthropic/claude-opus-5.6': 'claude-opus-5-6',
+  'anthropic/claude-sonnet-5.6': 'claude-sonnet-5-6',
 }
-export const JURY_SIZE = 9
+/** Image: 2 Claude and 5 paid, the same 5 as when there were 4 Claude; raising this adds more paid jurors. */
+export const JURY_SIZE = { image: 7, audio: 9, video: 9 }
 export const EFFORT = 'medium'
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
   '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.m4a': 'audio/mp4',
@@ -76,9 +75,10 @@ export const publishedFor = (benchmark) => (i) => Number.isFinite(i?.value) && i
   && Boolean(String(i.version ?? '').trim()) && Number.isFinite(Date.parse(i.queried_at)) && /^https?:\/\//.test(i.source ?? '')
 
 /**
- * Builds the top 9 from the current catalog and the benchmark scores. scores = { benchmark: { name, version, source,
+ * Builds the jury (JURY_SIZE) from the current catalog and the benchmark scores. scores = { benchmark: { name, version, source,
  * queried_at, reason }, models: [{ model, value, source, note? }], secondaries?: [{ model, benchmark, value, source }] }.
  * Order: primary score first (desc); then secondary score (desc, same secondary benchmark); nothing else.
+ * A Claude outside CURRENT_CLAUDE never joins, even with a score: the old score stays in data/ as history.
  * `currentClaude` reserves seats for every current Claude model that accepts the media (gmunaro's request for image).
  */
 export function buildJury(catalog, scores, category, { currentClaude = false, now = new Date().toISOString() } = {}) {
@@ -103,14 +103,15 @@ export function buildJury(catalog, scores, category, { currentClaude = false, no
     if (accepts(byId.get(id))) chosen.push(member(id, 'current_claude'))
     else shortfalls.push({ model: id, reason: 'Current Claude missing from the catalog or without the input' })
   }
-  const isFree = (id) => !chosen.some((e) => e.model === id)
+  const seats = JURY_SIZE[category]
+  const isFree = (id) => !chosen.some((e) => e.model === id) && !(id.startsWith('anthropic/') && !CURRENT_CLAUDE[id])
   const scored = scores.models.filter((n) => accepts(byId.get(n.model)) && isFree(n.model)).sort((a, b) => b.value - a.value)
   for (const n of scores.models) if (!accepts(byId.get(n.model))) shortfalls.push({ model: n.model, reason: 'has a score, but is not in the catalog with that input' })
-  for (const n of scored) if (chosen.length < JURY_SIZE) chosen.push(member(n.model, 'primary_score'))
+  for (const n of scored) if (chosen.length < seats) chosen.push(member(n.model, 'primary_score'))
   const secondaryPool = (scores.secondaries ?? []).filter((n) => accepts(byId.get(n.model)) && isFree(n.model) && !scores.models.some((p) => p.model === n.model))
     .sort((a, b) => b.value - a.value)
-  for (const n of secondaryPool) if (chosen.length < JURY_SIZE) chosen.push(member(n.model, `secondary_score (${n.benchmark})`))
-  if (chosen.length < JURY_SIZE) shortfalls.push({ reason: `only ${chosen.length} models with a score and the ${category} input; remaining seats stay empty` })
+  for (const n of secondaryPool) if (chosen.length < seats) chosen.push(member(n.model, `secondary_score (${n.benchmark})`))
+  if (chosen.length < seats) shortfalls.push({ reason: `only ${chosen.length} models with a score and the ${category} input; remaining seats stay empty` })
   const carried = Object.fromEntries(['excluded_by_identity', 'no_score', 'shortfall'].filter((k) => scores[k]).map((k) => [k, scores[k]]))
   return { category, built_at: now, benchmark: scores.benchmark, catalog: { source: `${OPENROUTER}/models`, queried_at: now },
     effort: EFFORT, jury: chosen, shortfalls, ...carried }
@@ -182,6 +183,10 @@ export function message(input, mode, rotation = 0, items = null) {
     const text = decisionPacket({ ...input, options: input.options.map(({ id, text }) => ({ id, text })) }, rotation)
     const blocks = [{ text: `${text}\n## Attachments\n\nThe attachments below are the material for each option, in the order they appear. Judge what you see and hear in the attachments.` }]
     for (const o of order) (o.media ?? []).forEach((f, k) => blocks.push({ text: `Attachment for option ${o.id}${o.media.length > 1 ? ` (${k + 1}/${o.media.length})` : ''}: ${path.basename(f)}` }, attachment(f)))
+    // References (the library of the best-rated pieces): they come after the options, outside the rotation, and cannot be voted for.
+    const refs = input.references ?? []
+    if (refs.length) blocks.push({ text: `## References\n\nThe ${refs.length} attachments below are NOT options: they are the best-rated pieces of the project in this category, the quality bar. Do not vote for them; use them to give the scores, including the one for being at their level.` })
+    refs.forEach((f, k) => blocks.push({ text: `Reference ${k + 1} (not an option): ${path.basename(f)}` }, attachment(f)))
     return blocks
   }
   const text = mode === 'vote' ? votePacket(items, input.artifact) : scoresPacket(input)

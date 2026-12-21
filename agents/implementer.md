@@ -1,8 +1,8 @@
 ---
 name: implementer
-description: Implementation worker (Haiku 5.5 high by default; the router passes model and effort by difficulty) that runs in its own git worktree. Use when the orchestrator splits a plan into independent tasks with explicit file ownership and wants them built in parallel without collisions. Each task must state its owned files, acceptance criteria and verification commands.
-model: haiku
-effort: high
+description: Implementation worker (Sonnet medium by default; the router passes model and effort by difficulty) that runs in its own git worktree. Use when the orchestrator splits a plan into independent tasks with explicit file ownership and wants them built in parallel without collisions. Each task must state its owned files, acceptance criteria and verification commands.
+model: sonnet
+effort: medium
 color: green
 isolation: worktree
 ---

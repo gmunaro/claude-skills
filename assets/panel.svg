@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" role="img" aria-label="How panel decides: the conductor writes down a hunch and keeps it out of the packet; one packet with the question, 2 to 4 options with ids, the evidence and the answer format goes to three Claude jurors (Opus, Sonnet and Haiku at medium effort), who answer in parallel and alone, each with the options in a rotated order; the valid votes are counted by the quick or the full mode; the result is a decision, a missing fact, a divergence or insufficient">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" role="img" aria-label="How panel decides: the conductor writes down a hunch and keeps it out of the packet; one packet with the question, 2 to 4 options with ids, the evidence and the answer format goes to three jurors (Opus, Gemini Neon and Gemini Helium, all at high effort), who answer in parallel and alone, each with the options in a rotated order; the valid votes are counted by the quick or the full mode; the result is a decision, a missing fact, a divergence or insufficient">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#6e7681"/>
@@ -34,33 +34,33 @@
     <circle cx="70" cy="384" r="20" fill="#0a2233" stroke="#38bdf8" stroke-width="1.5"/>
     <text x="70" y="390" text-anchor="middle" font-size="18" font-weight="700" fill="#7dd3fc">3</text>
     <rect x="112" y="314" width="808" height="140" rx="12" fill="#161b22" stroke="#30363d"/>
-    <text x="134" y="346" font-size="18" font-weight="700" fill="#e6edf3">Three Claude jurors answer in parallel, each one alone</text>
+    <text x="134" y="346" font-size="18" font-weight="700" fill="#e6edf3">Three jurors answer in parallel, each one alone</text>
     <text x="134" y="372" font-size="15" fill="#c9d1d9">Each juror gets only the packet: not the conversation, not the other votes.</text>
     <g stroke-width="1.5" fill-opacity="0.25">
       <circle cx="146" cy="404" r="11" fill="#fb7185" stroke="#fb7185"/>
-      <circle cx="402" cy="404" r="11" fill="#fbbf24" stroke="#fbbf24"/>
-      <circle cx="658" cy="404" r="11" fill="#2dd4bf" stroke="#2dd4bf"/>
+      <circle cx="372" cy="404" r="11" fill="#38bdf8" stroke="#38bdf8"/>
+      <circle cx="650" cy="404" r="11" fill="#a78bfa" stroke="#a78bfa"/>
     </g>
     <g font-size="14" fill="#9da7b3">
-      <text x="166" y="409"><tspan font-weight="600" fill="#fda4af">Opus</tspan> medium</text>
-      <text x="422" y="409"><tspan font-weight="600" fill="#fcd34d">Sonnet</tspan> medium</text>
-      <text x="678" y="409"><tspan font-weight="600" fill="#5eead4">Haiku</tspan> medium</text>
+      <text x="166" y="409"><tspan font-weight="600" fill="#fda4af">Opus</tspan> high</text>
+      <text x="392" y="409"><tspan font-weight="600" fill="#7dd3fc">Gemini Neon</tspan> high</text>
+      <text x="670" y="409"><tspan font-weight="600" fill="#c4b5fd">Gemini Helium</tspan> high</text>
     </g>
     <!-- option order per juror: A B C, B C A, C A B (A is tinted so the rotation shows) -->
     <g fill="#0d1117" stroke="#30363d">
-      <rect x="310" y="393" width="22" height="22" rx="5"/><rect x="336" y="393" width="22" height="22" rx="5"/>
-      <rect x="540" y="393" width="22" height="22" rx="5"/><rect x="566" y="393" width="22" height="22" rx="5"/>
-      <rect x="796" y="393" width="22" height="22" rx="5"/><rect x="848" y="393" width="22" height="22" rx="5"/>
+      <rect x="276" y="393" width="22" height="22" rx="5"/><rect x="302" y="393" width="22" height="22" rx="5"/>
+      <rect x="528" y="393" width="22" height="22" rx="5"/><rect x="554" y="393" width="22" height="22" rx="5"/>
+      <rect x="820" y="393" width="22" height="22" rx="5"/><rect x="872" y="393" width="22" height="22" rx="5"/>
     </g>
     <g fill="#0a2233" stroke="#38bdf8">
-      <rect x="284" y="393" width="22" height="22" rx="5"/>
-      <rect x="592" y="393" width="22" height="22" rx="5"/>
-      <rect x="822" y="393" width="22" height="22" rx="5"/>
+      <rect x="250" y="393" width="22" height="22" rx="5"/>
+      <rect x="580" y="393" width="22" height="22" rx="5"/>
+      <rect x="846" y="393" width="22" height="22" rx="5"/>
     </g>
     <g font-size="13" font-weight="600" text-anchor="middle" fill="#c9d1d9">
-      <text x="295" y="408.5" fill="#7dd3fc">A</text><text x="321" y="408.5">B</text><text x="347" y="408.5">C</text>
-      <text x="551" y="408.5">B</text><text x="577" y="408.5">C</text><text x="603" y="408.5" fill="#7dd3fc">A</text>
-      <text x="807" y="408.5">C</text><text x="833" y="408.5" fill="#7dd3fc">A</text><text x="859" y="408.5">B</text>
+      <text x="261" y="408.5" fill="#7dd3fc">A</text><text x="287" y="408.5">B</text><text x="313" y="408.5">C</text>
+      <text x="539" y="408.5">B</text><text x="565" y="408.5">C</text><text x="591" y="408.5" fill="#7dd3fc">A</text>
+      <text x="831" y="408.5">C</text><text x="857" y="408.5" fill="#7dd3fc">A</text><text x="883" y="408.5">B</text>
     </g>
     <text x="134" y="436" font-size="14" fill="#9da7b3">Same option ids, in a rotated order for each juror, so no option wins by being first.</text>
 
@@ -75,7 +75,7 @@
     <text x="150" y="598" font-size="15" fill="#e6edf3">3–0 or 2–1 decides.</text>
     <rect x="398" y="546" width="500" height="84" rx="8" fill="#0d1117" stroke="#1e4a66"/>
     <text x="414" y="572" font-size="14" fill="#9da7b3"><tspan font-weight="700" fill="#7dd3fc">full mode</tspan> · expensive to undo</text>
-    <text x="414" y="598" font-size="15" fill="#e6edf3">3–0 decides. On 2–1, two more votes come in (Opus high,</text>
+    <text x="414" y="598" font-size="15" fill="#e6edf3">3–0 decides. On 2–1, two Claude votes come in (Opus high,</text>
     <text x="414" y="618" font-size="15" fill="#e6edf3">Sonnet high), and 4 votes on one option decide.</text>
 
     <!-- outcomes -->

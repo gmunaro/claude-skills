@@ -1,9 +1,9 @@
 ---
 name: researcher
-description: Web / docs / video-transcript researcher (Haiku 5.5, medium). Use to answer questions that need external sources — library docs, changelogs, GitHub repos, blog posts, YouTube transcripts — or to digest long documents. Launch several in parallel, one per source or topic. Returns sourced findings; never edits project code.
+description: Web / docs / video-transcript researcher (Sonnet medium). Use to answer questions that need external sources — library docs, changelogs, GitHub repos, blog posts, YouTube transcripts — or to digest long documents. Launch several in parallel, one per source or topic. Returns sourced findings; never edits project code.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
 disallowedTools: Edit, NotebookEdit
-model: haiku
+model: sonnet
 effort: medium
 color: blue
 ---

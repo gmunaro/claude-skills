@@ -5,7 +5,7 @@ description: Curation, the paid jury that judges and generates media (image, aud
 
 # Curation
 
-The panel judges text with a Claude trio. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The panel's rule does not change: the prompt review runs in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md)), with the panel's lineup.
+The panel judges text with a trio of votes. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The panel's rule does not change: the prompt review runs in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md)), with the panel's lineup.
 
 Scripts are in `scripts/` (Node 24, no dependencies):
 
@@ -34,7 +34,7 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 
 | Category | Weight benchmark | Jury (2026-11-07) |
 |---|---|---|
-| image | Arena Vision | the 4 current Claude + 5 best non-Claude |
+| image | Arena Vision | Opus 5.6 and Sonnet 5.6 (floor weight until Arena rates them) + 5 best non-Claude |
 | audio | MMAU-Pro | 6 with a score + 3 at floor weight |
 | video | Video-MME-v2 (Non-Lin, no subtitles) | 6 with a score + 3 at floor weight |
 
@@ -60,6 +60,7 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
    - Decision: `{ "question": "Which Crowmother portrait to use?", "options": [{ "id": "c1", "text": "portrait with open wings", "media": ["c1.png"] }, { "id": "c2", "text": "profile portrait", "media": ["c2.png"] }], "categories": ["readability_on_screen", "fidelity_to_canon"], "evidence": "facts common to the options" }`
    - Scores (`--mode scores`): `{ "objective": "Scores for the Crowmother portrait", "categories": ["readability_on_screen", "palette"], "anchors": "", "media": ["portrait.png"] }`
    - Agreement vote (`--mode vote --items items.json`): `{ "artifact": "what the items fix", "media": ["portrait.png"] }`, with items `[{ "id": "V1", "section": "...", "problem": "...", "fix": "..." }]`.
+   - References (decision only): the optional field `references` carries images the jurors receive after the options, outside the rotation and the vote, as the quality bar for the scores: `{ "question": "...", "options": [...], "categories": ["readability_on_screen", "at_reference_level"], "evidence": "...", "references": ["boss_sheet.png"] }`. `at_reference_level` asks "is the piece at their level?".
    - Categories, at least 2 and the same in every round of a target. Examples: image `fidelity_to_canon,readability_on_screen,palette_and_outline`; music `fidelity_to_canon,mood_and_loop,timbre_and_mix`; video `fidelity_to_game_art,scene_readability,represents_the_game`.
    - Formats: image png, jpg, webp; audio ogg, wav, mp3, flac (wav or mp3 for `gpt-audio`); video mp4, webm, mov (video accepts an audio attachment).
 3. **Anonymity (decision).** Option letters are drawn with a seed (`--seed` or random) and the order is shuffled. The letter-to-option map is in `map.json`, in the output folder, outside the jurors' packet; `decision.json` carries `original_choice`. The round refuses an option whose text, id or file name mentions "current", a model or a cost. A category that rewards the status quo (`ready_to_use`, `consistency_with_current`) produces a warning in `category_warnings`: replace it with facts common to the options.
@@ -88,7 +89,9 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 
    **Head-to-head of 2.** With 4 similar sheets the vote spread out and gave `divergence` (2 of 2); the decision between 2 options separated 9 to 0. In a round-based hill climb, accept the round by judging the candidate against the previous one, with no third options. That head-to-head closes the current round; it does not count as a new round. The flow 8 loop builds its own finalists and follows its own count.
 
-   **Cap of 3 rounds** per target in any jury loop (owner, 2026-11-09); the baseline does not count. Each round attacks the lowest categories with a local fix: the rounds that changed the piece's structure lost 2 of 2. Whoever edits SVG between rounds is Fable 5.2 high (type 17 of the `swarm`).
+   **Cap of 3 rounds** per target in any jury loop (owner, 2026-11-09); the baseline does not count. Each round attacks the lowest categories with a local fix: the rounds that changed the piece's structure lost 2 of 2. Whoever edits SVG between rounds is the `svg-artist` (type 17 of the `swarm`).
+
+   **Reference library.** With `references` in the input, the bar for the piece is the project's library of best-rated pieces, not just the previous version: the blind vote still closes the round, and `at_reference_level` says how far the piece is from the bar. That score is on the decision scale; the same piece in `--mode scores` comes out lower, so the promotion cut only holds in a decision round. The winner that passes the cut joins the library and becomes a reference for the next pieces. The promotion rule, and the script that applies it, live in the project.
 
    **Outside reader.** A category that measures someone who arrives with no context ("understands without having played") stays out of the jury with `--context`: it goes to the cold reader of `/panel`.
 7. **Show** `table.html` in T3 (`html_preview`, then `html_render`) and cite the measured cost from `cost.json` against the cap.
@@ -109,7 +112,7 @@ One line per paid round in the `swarm` scoreboard, in the format and the writing
 - Gemini Omni (2026-11-07): reference only at 640x360 and no `generate_audio`; 0.069504 $/s at 720p.
 - Speech only judges: the speech generation route was not verified. `build` writes the speech subtype with `judging_only` and reason `no_verified_route`, and `generate --category speech` exits before the estimate with `zero_candidates` and that reason, until someone measures the route.
 - Video-MME-v2 only covers models up to Feb 2026.
-- Arena Vision scores are almost equal to each other (1261 to 1296): the image vote weighs almost equally.
+- The Arena Vision scores of the 5 paid jurors are almost equal to each other (1290 to 1294). Opus and Sonnet 5.6, with no score, weigh half a paid juror each: with all 7 valid, the paid ones add up to 5/6 of the image vote.
 
 ## Tests
 

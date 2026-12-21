@@ -8,7 +8,7 @@ description: Audit the Claude Code session history to find recurring agent failu
 Theo's method: a good CLAUDE.md comes from **your own** real failures, not from templates.
 
 1. Sessions live in `C:/Users/MunaroPC/.claude/projects/<project>/*.jsonl` (one file per session; they are large). List them with date and size and limit the scope (e.g. last 2 weeks, project X).
-2. Split the files among `researcher` agents (Haiku), in parallel, 3 to 6 sessions per agent. Each one looks for:
+2. Split the files among `researcher` agents, in parallel, 3 to 6 sessions per agent. Each one looks for:
    - corrections from the owner ("no", "stop", "wrong", "I didn't ask for that", "again");
    - killed processes, dev servers, unrequested edits and scope creep;
    - "done" without verification, draft PRs, stopping early and wrong use of tools.

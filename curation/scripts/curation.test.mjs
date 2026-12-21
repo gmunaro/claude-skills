@@ -26,17 +26,25 @@ const model = (id, input = ['text', 'image'], extra = {}) => ({ id, name: id, ar
   pricing: { prompt: '0.000001', completion: '0.000004' }, supported_parameters: ['reasoning'], ...extra })
 
 test('buildJury seats every current Claude and fills up from the benchmark, recording shortfalls', () => {
-  const cat = [...Object.keys(CURRENT_CLAUDE).map((id) => model(id)), model('x/one'), model('x/two', ['text', 'image'], { supported_parameters: [] }), model('x/audio', ['text', 'audio'])]
+  const cat = [...Object.keys(CURRENT_CLAUDE).map((id) => model(id)), model('anthropic/claude-old'), model('x/one'), model('x/two', ['text', 'image'], { supported_parameters: [] }), model('x/audio', ['text', 'audio'])]
   const scores = { benchmark: { name: 'Bench', version: 'v1', source: 'https://e.x', queried_at: '2026-11-07T00:00:00Z' },
-    models: [{ model: 'x/one', value: 90, source: 'https://e.x' }, { model: 'x/two', value: 95, source: 'https://e.x' }, { model: 'x/audio', value: 99, source: 'https://e.x' }] }
+    models: [{ model: 'anthropic/claude-old', value: 99, source: 'https://e.x' }, { model: 'x/one', value: 90, source: 'https://e.x' }, { model: 'x/two', value: 95, source: 'https://e.x' }, { model: 'x/audio', value: 99, source: 'https://e.x' }] }
   const s = buildJury(cat, scores, 'image', { currentClaude: true })
-  assert.deepEqual(s.jury.map((m) => m.model).slice(4), ['x/two', 'x/one'])
-  assert.equal(s.jury.length, 6)
+  assert.deepEqual(s.jury.map((m) => m.model).slice(2), ['x/two', 'x/one'], 'an old Claude with a score does not join')
+  assert.equal(s.jury.length, 4)
   assert.equal(s.jury.find((m) => m.model === 'x/two').effort_note, 'no effort control')
   assert.equal(s.jury.find((m) => m.model === 'x/one').effort, 'medium')
   assert.ok(s.shortfalls.some((f) => f.model === 'x/audio'))
-  assert.ok(s.shortfalls.some((f) => /only 6 models/.test(f.reason)))
-  assert.equal(s.jury[0].proxy, 'claude-fable-5-2')
+  assert.ok(s.shortfalls.some((f) => /only 4 models/.test(f.reason)))
+  assert.equal(s.jury[0].proxy, 'claude-opus-5-6')
+})
+
+test('the image jury stays at 2 Claude and 5 paid, even with more scored paid models', () => {
+  const paid = Array.from({ length: 8 }, (_, i) => `x/p${i}`)
+  const scores = { benchmark: { name: 'Bench', version: 'v1', source: 'https://e.x', queried_at: '2026-11-07T00:00:00Z' },
+    models: paid.map((model, i) => ({ model, value: 90 - i, source: 'https://e.x' })) }
+  const s = buildJury([...Object.keys(CURRENT_CLAUDE), ...paid].map((id) => model(id)), scores, 'image', { currentClaude: true })
+  assert.deepEqual(s.jury.map((m) => m.model), [...Object.keys(CURRENT_CLAUDE), ...paid.slice(0, 5)])
 })
 
 test('published weight requires the scale of the category benchmark', () => {
@@ -74,6 +82,19 @@ function ogg(name) {
   fs.writeFileSync(f, Buffer.concat([page(0, Buffer.from('OpusHead\x01\x01')), page(48000 * 3, Buffer.alloc(10))]))
   return f
 }
+
+test('references come after the options, outside the rotation, and cannot be voted for', () => {
+  const input = { question: 'Which piece?', options: [{ id: 'A', text: 'a', media: [a] }, { id: 'B', text: 'b', media: [b] }],
+    categories: ['at_reference_level'], evidence: 'facts', mode: 'quick', references: [a] }
+  for (const rot of [0, 1]) {
+    const r = message(input, 'decision', rot)
+    assert.equal(r.filter((x) => x.type === 'image').length, 3)
+    assert.match(r.at(-3).text, /NOT options/)
+    assert.match(r.at(-2).text, /Reference 1 \(not an option\)/)
+    assert.equal(r.at(-1).file, path.resolve(a))
+  }
+  assert.equal(message({ ...input, references: undefined }, 'decision', 0).filter((x) => x.type === 'image').length, 2)
+})
 
 test('duration is read from the header of mp4 and ogg files generated in the test', () => {
   assert.ok(Math.abs(duration(mp4('c.mp4')) - 13) < 1e-9)
@@ -116,7 +137,7 @@ test('run (image, simulated): collection in the panel format, failure listed wit
   assert.equal(r.result.choice, 'A')
   const paid = collection.entries.filter((e) => e.route === 'openrouter' && e.admitted).length
   assert.ok(Math.abs(r.cost.measured_usd - 0.01 * paid) < 1e-9)
-  assert.ok(collection.entries.filter((e) => e.route === 'proxy-claude').length === 4)
+  assert.ok(collection.entries.filter((e) => e.route === 'proxy-claude').length === 2)
   const html = fs.readFileSync(path.join(out, 'table.html'), 'utf8')
   assert.match(html, /Arena Vision/)
   assert.match(html, /Route/)
@@ -130,7 +151,7 @@ test('run rejects a projected cost above the cap before calling any juror', asyn
   let calls = 0
   const f = async (...x) => { calls++; return fakeFetch()(...x) }
   await assert.rejects(() => run({ category: 'image', input, out: path.join(tmp, 'expensive'), cap: 0.5, fetchFn: f, catalog }), /exceeds cap/)
-  assert.equal(calls, 4, 'only the Claude probes (no cost) ran')
+  assert.equal(calls, 2, 'only the Claude probes (no cost) ran')
 })
 
 test('aggregateScores weights by category and ignores invalid reviews', () => {

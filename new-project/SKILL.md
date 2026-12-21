@@ -17,7 +17,7 @@ Ask one question at a time, always with a recommendation and the reason. Stop wh
 - Non-negotiables: performance, offline, privacy, cost.
 - The domain vocabulary. It becomes the glossary.
 
-If a technical question comes up that needs research, launch `researcher` (Haiku) in parallel and keep interviewing.
+If a technical question comes up that needs research, launch `researcher` in parallel and keep interviewing.
 For a deeper interview, with ADRs and a GLOSSARY.md, suggest `/grill-with-docs`.
 
 ## 2. Default stack (Theo style, 2026). Propose it and adjust to the answers

@@ -5,7 +5,7 @@ Reference for the `panel` skill's comprehension route: finding out whether an ou
 ## Steps
 
 1. **Answer key.** Before any reading, write one line each: what the thing is, the single idea it conveys, and what it asks of the reader.
-2. **Reading.** Launch a fresh Haiku medium, with nothing from the conversation and no project context. It receives only the artifact as the audience sees it (the final text and the path of the image) in this prompt, written in the audience's language:
+2. **Reading.** Launch a fresh agent (`sonnet`, `effort: "low"`), with nothing from the conversation and no project context. It receives only the artifact as the audience sees it (the final text and the path of the image) in this prompt, written in the audience's language:
 
    ```
    You are an ordinary person seeing this for the first time, for a few seconds, and you have never heard of whoever published it.

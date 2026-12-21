@@ -15,6 +15,6 @@ Prerequisite: `gh auth status` must show a logged-in account. If it doesn't, ask
    - **Problem**: what the user was experiencing, in 1 to 3 sentences.
    - **Solution**: the idea behind the fix, without an inventory of the implementation.
    - **Verification**: the commands that were run with their results, and what was not verified.
-   - Last line: model and harness (e.g. "Made with Claude Fable 5.2 via Claude Code").
+   - Last line: model and harness (e.g. "Made with Claude Opus 5.6 via Claude Code").
 6. `gh pr create` as a **regular PR, never a draft** (drafts don't trigger the review bots), unless the owner asks for a draft.
 7. Return the URL. If the harness has a tool for linking PRs to the thread, link it.

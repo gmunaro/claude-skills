@@ -25,7 +25,7 @@ const discardReason = (st = '') => (st.startsWith('invalid') ? 'off_format' : st
 
 /**
  * Quorum by answer. all = [{ e: collection entry, weight, type }]. Passes with at least 2 distinct models
- * with a published index among the valid ones and with valid weight / weight of those who answered
+ * among the valid ones, with a published index or an equal vote (Claude only; see weights.mjs), and with valid weight / weight of those who answered
  * >= MIN_ANSWERED_FRACTION. Does not require a fraction of those planned. Also returns the discarded, by reason.
  */
 export function quorumByAnswer(all) {
@@ -38,7 +38,7 @@ export function quorumByAnswer(all) {
     valid_weight, answered_weight,
     answered_weight_fraction: answered_weight ? valid_weight / answered_weight : 0,
     // Estimates and the floor give a voice, but do not manufacture quorum.
-    indexed_models: new Set(adm.filter((x) => x.type === 'published').map((x) => x.e.model)).size,
+    indexed_models: new Set(adm.filter((x) => x.type === 'published' || x.type === 'equal').map((x) => x.e.model)).size,
   }
   quorum.ok = quorum.indexed_models >= 2 && quorum.answered_weight_fraction + EPS >= MIN_ANSWERED_FRACTION
   const discarded = {}
@@ -78,7 +78,7 @@ export function tally(entries, options, categories = [], opts = {}) {
     ...(x.e.suspect ? { suspect: x.e.suspect } : {}) }))
   const base = { options, counts, weighted, planned_weight: planned, valid_weight: valid, quorum, discarded,
     suspects: adm.filter((x) => x.e.suspect).length,
-    weight_by_type: Object.fromEntries(['published', 'estimated', 'floor'].map((t) => [t, adm.filter((x) => x.type === t).length])),
+    weight_by_type: Object.fromEntries(['published', 'estimated', 'floor', 'equal'].map((t) => [t, adm.filter((x) => x.type === t).length])),
     best_argument, scores_by_category, table }
 
   if (!quorum.ok) {

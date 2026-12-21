@@ -1,6 +1,6 @@
 {
  "category": "image",
- "built_at": "2026-11-10T05:59:08.517Z",
+ "built_at": "2026-12-21T21:32:34.981Z",
  "benchmark": {
   "name": "Arena Vision",
   "version": "snapshot 2026-11-06 (Score with CI; 167 models, 1,577,252 votes)",
@@ -10,33 +10,15 @@
  },
  "catalog": {
   "source": "https://openrouter.ai/api/v1/models",
-  "queried_at": "2026-11-10T05:59:08.517Z"
+  "queried_at": "2026-12-21T21:32:34.981Z"
  },
  "effort": "medium",
  "jury": [
   {
-   "model": "anthropic/claude-fable-5.2",
-   "name": "Anthropic: Claude Fable 5.2",
+   "model": "anthropic/claude-opus-5.6",
+   "name": "Anthropic: Claude Opus 5.6",
    "origin": "current_claude",
-   "proxy": "claude-fable-5-2",
-   "effort": "medium",
-   "effort_note": "medium requested (reasoning.effort)",
-   "price": {
-    "prompt": 0.000008,
-    "completion": 0.00004,
-    "web_search": 0.01,
-    "input_cache_read": 2e-7,
-    "input_cache_write": 0.00001,
-    "input_cache_write_1h": 0.000016
-   },
-   "index": null,
-   "secondary": null
-  },
-  {
-   "model": "anthropic/claude-opus-5.5",
-   "name": "Anthropic: Claude Opus 5.5",
-   "origin": "current_claude",
-   "proxy": "claude-opus-5-5",
+   "proxy": "claude-opus-5-6",
    "effort": "medium",
    "effort_note": "medium requested (reasoning.effort)",
    "price": {
@@ -47,21 +29,14 @@
     "input_cache_write": 0.000005,
     "input_cache_write_1h": 0.000008
    },
-   "index": {
-    "value": 1296,
-    "scale": "Arena Vision",
-    "version": "snapshot 2026-11-06 (Score with CI; 167 models, 1,577,252 votes)",
-    "source": "https://arena.ai/leaderboard/vision",
-    "queried_at": "2026-11-07T00:00:00Z",
-    "note": "Arena rated Opus 5.5 (High); curation runs medium"
-   },
+   "index": null,
    "secondary": null
   },
   {
-   "model": "anthropic/claude-sonnet-5.5",
-   "name": "Anthropic: Claude Sonnet 5.5",
+   "model": "anthropic/claude-sonnet-5.6",
+   "name": "Anthropic: Claude Sonnet 5.6",
    "origin": "current_claude",
-   "proxy": "claude-sonnet-5-5",
+   "proxy": "claude-sonnet-5-6",
    "effort": "medium",
    "effort_note": "medium requested (reasoning.effort)",
    "price": {
@@ -71,32 +46,6 @@
     "input_cache_read": 1e-7,
     "input_cache_write": 0.0000025,
     "input_cache_write_1h": 0.000004
-   },
-   "index": {
-    "value": 1261,
-    "scale": "Arena Vision",
-    "version": "snapshot 2026-11-06 (Score with CI; 167 models, 1,577,252 votes)",
-    "source": "https://arena.ai/leaderboard/vision",
-    "queried_at": "2026-11-07T00:00:00Z",
-    "note": "Arena rated Sonnet 5.5 (xHigh); curation runs medium"
-   },
-   "secondary": null
-  },
-  {
-   "model": "anthropic/claude-haiku-5.5",
-   "name": "Anthropic: Claude Haiku 5.5",
-   "origin": "current_claude",
-   "proxy": "claude-haiku-5-5",
-   "effort": "medium",
-   "effort_note": "medium requested (reasoning.effort)",
-   "price": {
-    "prompt": 1e-7,
-    "completion": 5e-7,
-    "web_search": 0.01,
-    "input_cache_read": 1e-8,
-    "input_cache_write": 1.25e-7,
-    "input_cache_write_1h": 2e-7,
-    "overrides": 0
    },
    "index": null,
    "secondary": null
@@ -215,7 +164,6 @@
    "price": {
     "prompt": 0.00000125,
     "completion": 0.00000425,
-    "web_search": 0.0025,
     "input_cache_read": 1.5e-7
    },
    "index": {
@@ -236,6 +184,7 @@
   "Gemini 3 Flash (two names on Arena for one id)"
  ],
  "no_score": [
+  "anthropic/claude-opus-5.6 and anthropic/claude-sonnet-5.6: joined on 2026-12-21, with no Arena Vision score in this file; the 5.5 score does not transfer; they vote with floor weight until someone records their row",
   "anthropic/claude-fable-5.2: no row on Arena Vision on 2026-11-10 (Arena only lists Fable 5, 1309, and Fable 5.1 Max, 1289); the 5.1 score does not transfer; votes with floor weight until Arena publishes",
   "anthropic/claude-haiku-5.5: no published row on Arena Vision or MMMU-Pro (Vals/AA) on 2026-11-07; votes with floor weight"
  ]

@@ -52,6 +52,13 @@ test('no index weighs the floor, votes, but does not count as an indexed model',
   assert.deepEqual(r.reasons, ['fewer_than_two_indexed_models'])
 })
 
+test('Claude only, no index: equal vote, quorum with both models and never with just one', () => {
+  const r = tally(entries([['claude-opus-5-6', null, 'A'], ['claude-opus-5-6', null, 'A'], ['claude-sonnet-5-6', null, 'B']]), ['A', 'B'])
+  assert.deepEqual([r.result, r.choice, r.weight_by_type.equal], ['decision', 'A', 3])
+  const one = tally(entries([['claude-opus-5-6', null, 'A'], ['claude-opus-5-6', null, 'A'], ['claude-sonnet-5-6', null, null]]), ['A', 'B'])
+  assert.deepEqual([one.result, one.reasons], ['insufficient', ['fewer_than_two_indexed_models']])
+})
+
 test('X with a third of the weight becomes missing_fact; without a 2/3 majority it becomes divergence', () => {
   assert.equal(tally(entries([['m1', 40, 'X'], ['m2', 40, 'A'], ['m3', 40, 'A']]), ['A', 'B']).result, 'missing_fact')
   const d = tally(entries([['m1', 45, 'A'], ['m2', 40, 'B'], ['m3', 30, 'A']]), ['A', 'B'])
@@ -79,6 +86,6 @@ test('decision packet carries options, evidence and format, with no cutoff or li
     categories: ['cost', 'risk'], evidence: 'We already use Postgres.', mode: 'quick' })
   assert.match(t, /\*\*B\*\*: Postgres/)
   assert.match(t, /4 total/)
-  assert.doesNotMatch(t, /2\/3|quorum|Intelligence|Opus|Haiku/i)
+  assert.doesNotMatch(t, /2\/3|quorum|Intelligence|Opus|Sonnet/i)
   assert.throws(() => decisionPacket({ question: 'q', options: [{ id: 'A', text: 'a' }], categories: ['c'], evidence: 'e' }), /2 to 4/)
 })

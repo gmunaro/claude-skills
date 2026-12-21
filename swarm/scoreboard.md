@@ -1,8 +1,10 @@
 # Swarm scoreboard
 
-Format and how to write: "Verify and close" section of `SKILL.md`. Read only the lessons (`Read` with `limit: 30`); the log is searched with `Grep`. Lines before 2026-11-09: `scoreboard-archive.md`. Figures per model and effort: `node ~/.claude/hooks/telemetria.mjs --resumo`.
+Format and how to write: "Verify and close" section of `SKILL.md`. Read only the lessons (`Read` with `limit: 30`); the log is searched with `Grep`. Lines before 2026-11-09: `scoreboard-archive.md`. This public copy of the log stops at 2026-11-28. Figures per model and effort: `node ~/.claude/hooks/telemetria.mjs --resumo`.
 
 ## Lessons
+
+Measured up to 2026-12-20 with Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2. The method holds; the model and effort in use today are the ones in the `SKILL.md` table (only Sonnet 5.6 and Opus 5.6).
 
 - Cost is execution time: each turn re-reads the context. On 2026-11-09/10, per subagent: Fable high of 64 min, $15.41 (n=10); `implementer` Sonnet high of 100 min, $3.99 (n=45); Opus high of 26 min, $3.45 (n=49); Haiku, $0.02 to $0.06. An expensive subagent only with a short scope; the conductor was 72% of the cost over 30 days. (telemetry, n=3,103 and n≈330)
 - What brings Haiku down is its own reasoning and a big packet, not reading: high effort, one Edit per section and reading in short ranges ended the drops; as a juror, it dropped out in 5 of 5 rounds with a 300-thousand-character packet. (n≈15)

@@ -3,10 +3,14 @@
 //   published: Artificial Analysis Intelligence Index, weight = index;
 //   estimated: index calibrated from another benchmark against anchors with a published index, weight = estimate x ESTIMATE_DISCOUNT;
 //   floor:     no data at all, weight = FLOOR_FRACTION x lowest published or estimated weight in the same group.
+// Exception, equal: a Claude-only group in which some model has no published index yet (just released).
+//   Everyone weighs 1, because half an index does not compare the two. It ends by itself when the index comes out.
 export const ESTIMATE_DISCOUNT = 0.5
 export const FLOOR_FRACTION = 0.5
 export const MIN_ANCHORS = 5
 export const MIN_R2 = 0.5
+
+const isClaude = (e) => /^(anthropic\/)?claude-/.test(e.model ?? '')
 
 const url = (u) => { try { return new URL(u) } catch { return null } }
 
@@ -60,6 +64,7 @@ export function calibrate(anchors, score, { log = false } = {}) {
 export function weights(entries, { published = isPublishedIndex } = {}) {
   const base = entries.map((e) => (published(e.index) ? { weight: e.index.value, type: 'published' }
     : isValidEstimate(e.estimate) ? { weight: e.estimate.value * ESTIMATE_DISCOUNT, type: 'estimated' } : null))
+  if (entries.length && entries.every(isClaude) && base.some((b) => b?.type !== 'published')) return entries.map(() => ({ weight: 1, type: 'equal' }))
   const known = base.filter(Boolean).map((b) => b.weight).filter((w) => w > 0)
   const floor = known.length ? FLOOR_FRACTION * Math.min(...known) : 1
   return base.map((b) => b ?? { weight: floor, type: 'floor' })

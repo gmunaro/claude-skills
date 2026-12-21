@@ -1,10 +1,10 @@
 ---
 name: auditor
-description: Verification / regression auditor (Haiku 5.5, medium). Use after code changes to run the repo's typecheck, lint and focused tests, and to compare behaviour against the stated acceptance criteria. Reports pass/fail with evidence; never fixes anything.
+description: Verification / regression auditor (Sonnet low). Use after code changes to run the repo's typecheck, lint and focused tests, and to compare behaviour against the stated acceptance criteria. Reports pass/fail with evidence; never fixes anything.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit
-model: haiku
-effort: medium
+model: sonnet
+effort: low
 color: yellow
 ---
 

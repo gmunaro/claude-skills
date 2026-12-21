@@ -1,6 +1,6 @@
 ---
 name: premortem
-description: Pre-mortem of a plan. Four Haiku agents, one per lens (data, security, operations, user), imagine the plan failed three months from now and list the causes. The most likely ones become acceptance criteria or tasks. Use before executing a multi-step plan, a migration, an infrastructure change or a launch, and when the user runs /premortem.
+description: Pre-mortem of a plan. Four Sonnet agents, one per lens (data, security, operations, user), imagine the plan failed three months from now and list the causes. The most likely ones become acceptance criteria or tasks. Use before executing a multi-step plan, a migration, an infrastructure change or a launch, and when the user runs /premortem.
 ---
 
 # Pre-mortem
@@ -10,7 +10,7 @@ A pre-mortem is only worth it if the result changes the plan. If the plan is not
 ## Steps
 
 1. **Packet.** Write up the plan with the goal, the steps, the acceptance criteria and the repository context that an agent would not find on its own.
-2. **Lenses.** Launch 4 Haiku medium agents in parallel, one per lens:
+2. **Lenses.** Launch 4 `general-purpose` agents with `model: "sonnet"`, `effort: "medium"` in parallel, one per lens:
    - data and migration;
    - security and permissions;
    - operations and rollback;

@@ -9,12 +9,12 @@ const catalog = [
   { id: 'free-no-proxy', ...free }, { id: 'openrouter/free', ...free },
 ]
 const snapshot = { queried_at: '2026-11-06T02:44:37.523Z', models: [
-  { aa_id: 'aa-opus-high', slug: 'claude-opus-5-5-high', name: 'Claude Opus 5.5 (High)', value: 51.8, source: 'https://x/opus-high', evaluated_config: 'High' },
+  { aa_id: 'aa-opus-high', slug: 'claude-opus-5-6-high', name: 'Claude Opus 5.6 (High)', value: 51.8, source: 'https://x/opus-high', evaluated_config: 'High' },
   { aa_id: 'aa-free-a', slug: 'free-a', name: 'Free A', value: 20, source: 'https://x/free-a' },
 ] }
 const base = { runtimeModels: ['free-a', 'free-b'], packetPath: 'C:/f/packet.txt', prompt: 'contract', threadId: 'parent-1' }
 const jobs = () => [...freeJobs(catalog, ['free-a', 'free-b', 'paid', 'openrouter/free'], { 'free-a': { low: {}, high: {} } }).jobs,
-  ...parseClaude('claude-opus-5-5:high;claude-haiku-5-5:low')]
+  ...parseClaude('claude-opus-5-6:high;claude-sonnet-5-6:low')]
 
 test('free models require all prices zero, proxy and a fixed identity', () => {
   const { jobs: j, excluded } = freeJobs(catalog, ['free-a', 'free-b', 'paid', 'openrouter/free'], { 'free-a': { low: {}, high: { disabled: true } } })
@@ -22,16 +22,16 @@ test('free models require all prices zero, proxy and a fixed identity', () => {
   assert.deepEqual(excluded.map((x) => x.reason).sort(), ['absent_from_proxy', 'alias_without_fixed_identity'])
 })
 
-test('default Claude: Haiku and Sonnet low/medium/high, Opus low/medium, no Fable; rejects invalid input', () => {
+test('default Claude: Sonnet low/medium/high and Opus low/medium, and no other model; rejects invalid input', () => {
   const j = parseClaude('default')
-  assert.equal(j.length, 8)
-  assert.ok(!j.some((x) => x.model.includes('fable')))
-  assert.ok(!j.some((x) => x.model === 'claude-opus-5-5' && x.effort === 'high'))
+  assert.equal(j.length, 5)
+  assert.deepEqual([...new Set(j.map((x) => x.model))], ['claude-sonnet-5-6', 'claude-opus-5-6'])
+  assert.ok(!j.some((x) => x.model === 'claude-opus-5-6' && x.effort === 'high'))
   assert.ok(j.every((x) => x.group === 'claude'))
   assert.deepEqual(parseClaude('none'), [])
   assert.throws(() => parseClaude('gpt-5:low'), /Invalid/)
-  assert.throws(() => parseClaude('claude-opus-5-5:ultra'), /Invalid effort/)
-  assert.throws(() => parseClaude('claude-opus-5-5:low,low'), /Duplicate/)
+  assert.throws(() => parseClaude('claude-opus-5-6:ultra'), /Invalid effort/)
+  assert.throws(() => parseClaude('claude-opus-5-6:low,low'), /Duplicate/)
 })
 
 test('free-only marker only on OpenCode tasks; Claude goes to claudeAgent with effort', () => {
@@ -53,11 +53,11 @@ test('clientRequestId is stable and changes with the packet or prompt', () => {
 })
 
 test('index by exact identity: Claude by the effort slug, free by the mapping; missing stays null', () => {
-  assert.equal(indexFor({ group: 'claude', model: 'claude-opus-5-5', effort: 'high' }, snapshot).value, 51.8)
-  assert.equal(indexFor({ group: 'claude', model: 'claude-opus-5-5', effort: 'low' }, snapshot), null)
+  assert.equal(indexFor({ group: 'claude', model: 'claude-opus-5-6', effort: 'high' }, snapshot).value, 51.8)
+  assert.equal(indexFor({ group: 'claude', model: 'claude-opus-5-6', effort: 'low' }, snapshot), null)
   assert.equal(indexFor({ group: 'free', model: 'free-a', effort: 'low' }, snapshot), null)
   assert.equal(indexFor({ group: 'free', model: 'free-a', effort: 'low' }, snapshot, { 'free-a': { aa_id: 'aa-free-a', evaluated_config: 'base' } }).value, 20)
-  assert.equal(indexFor({ group: 'claude', model: 'claude-opus-5-5', effort: 'high' }, null), null)
+  assert.equal(indexFor({ group: 'claude', model: 'claude-opus-5-6', effort: 'high' }, null), null)
 })
 
 test('a free model outside the T3 catalog is excluded without a substitute', () => {
@@ -84,7 +84,7 @@ test('waves: at most one free call in flight per model; Claude does not wait', (
   const plan = buildPlan({ ...base, jobs: jobs() })
   const id = (m, e) => plan.calls.find((c) => c.model === m && c.effort === e).parameters.clientRequestId
   const ids = (list) => list.map((c) => `${c.model}/${c.effort}`)
-  assert.deepEqual(ids(pending(plan, {})), ['free-a/low', 'free-b/default', 'claude-opus-5-5/high', 'claude-haiku-5-5/low'])
+  assert.deepEqual(ids(pending(plan, {})), ['free-a/low', 'free-b/default', 'claude-opus-5-6/high', 'claude-sonnet-5-6/low'])
   const d = record(plan, {}, [{ clientRequestId: id('free-a', 'low'), taskId: 't1' }])
   assert.ok(!ids(pending(plan, d)).includes('free-a/high'))
   const collection = { entries: [{ clientRequestId: id('free-a', 'low'), status: 'valid' }] }
@@ -282,7 +282,10 @@ test('agreement: mean weighted by weight level; applies only 7-10; without quoru
   assert.equal(r.quorum.ok, true)
   assert.equal(r.quorum.indexed_models, 2)
   assert.deepEqual(r.items.map((i) => [i.id, i.agreement, i.decision]), [['C1', 7.22, 'apply'], ['C2', 5.89, 'reject']])
-  assert.deepEqual(r.items[0].votes_by_type, { published: 2, estimated: 0, floor: 1 })
+  assert.deepEqual(r.items[0].votes_by_type, { published: 2, estimated: 0, floor: 1, equal: 0 })
+  const claude = (model, votes) => ({ ...e(model, 10, votes), index: null })
+  const claudeOnly = agreement([claude('claude-opus-5-6', v(9, 2)), claude('claude-sonnet-5-6', v(7, 6))], ['C1', 'C2'])
+  assert.deepEqual(claudeOnly.items.map((i) => [i.agreement, i.decision]), [[8, 'apply'], [4, 'reject']], 'without the 5.6 index, equal vote and with quorum')
   const exact = agreement([e('a', 10, v(7, 6)), e('b', 10, v(7, 7))], ['C1', 'C2'])
   assert.deepEqual(exact.items.map((i) => i.decision), ['apply', 'reject'])
   const none = agreement([e('a', 30, v(10, 10)), e('b', 10, null, false), e('c', 10, null, false)], ['C1', 'C2'])
@@ -315,7 +318,7 @@ test('decision packet: the example carries one score per option and category', a
 
 test('packets: SHA-256 checked, changed one restored from the plan, a reader in the interval becomes suspect', async () => {
   const { buildPlan, checkPackets, markSuspects } = await import('./panel-t3.mjs')
-  const plan = buildPlan({ jobs: [{ model: 'claude-haiku-5-5', effort: 'low', group: 'claude' }], runtimeModels: [],
+  const plan = buildPlan({ jobs: [{ model: 'claude-sonnet-5-6', effort: 'low', group: 'claude' }], runtimeModels: [],
     packets: [{ path: 'p1.md', prompt: 'ONE' }, { path: 'p2.md', prompt: 'TWO' }], threadId: 't' })
   assert.equal(plan.packets[1].content, 'TWO')
   const disk = { 'p1.md': 'ONE', 'p2.md': 'TWO edited' }

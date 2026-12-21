@@ -1,6 +1,6 @@
 ---
 name: t3
-description: Diagnose which phase the current project is in using Theo's (t3.gg) methodology and suggest the next step, how to split the work between Opus and Haiku, what to adjust in the structure, and ready-to-paste prompts. Read-only. Use when the user asks for /t3, "next step", "what do I do now", "where do I go from here", "how should I structure this project", "how should I use the models here", "give me the prompts", or when a phase just finished and what comes next must be decided.
+description: Diagnose which phase the current project is in using Theo's (t3.gg) methodology and suggest the next step, how to split the work between Opus and Sonnet, what to adjust in the structure, and ready-to-paste prompts. Read-only. Use when the user asks for /t3, "next step", "what do I do now", "where do I go from here", "how should I structure this project", "how should I use the models here", "give me the prompts", or when a phase just finished and what comes next must be decided.
 ---
 
 # /t3: next step by Theo's methodology
@@ -13,7 +13,7 @@ Read these yourself, in parallel:
 - `git status`, `git log --oneline -15`, branches and worktrees (`git worktree list`).
 - Open PRs: `gh pr list` (if there is a GitHub remote).
 
-Large or unfamiliar repo: one `scout` (Haiku) per area to build the folder map. Don't read all the code.
+Large or unfamiliar repo: one `scout` per area to build the folder map. Don't read all the code.
 
 ## 2. Classify the phase
 Pick **the first** row that applies. It is a ladder: don't skip rungs.
@@ -40,7 +40,7 @@ If nothing applies, the project is up to date: say so and suggest the next SPEC 
 - **Simple first.** No machinery that looks like architecture.
 
 ## 4. Models
-Use the routing table in the `swarm` skill: it sets model, effort and method per task type. For this diagnosis, cite the table's type and the agent for each step. The main conversation stays on Opus medium; an Opus or Sonnet subagent only with a short scope, because its cost comes from context re-read over long runs.
+Use the routing table in the `swarm` skill: it sets model, effort and method per task type. For this diagnosis, cite the table's type and the agent for each step. The main conversation stays on Opus medium; a subagent only with a short scope, because its cost comes from context re-read over long runs.
 
 ## 5. Response format (pt-BR)
 1. **Phase:** one line, with the evidence that defines it (file, command, absence).
@@ -64,7 +64,7 @@ Done when:
 
 Verification: <exact commands and/or how to prove it by running the app>.
 Out of scope: <what not to touch>.
-<Optional: "Use scouts (Haiku) to map X before planning." / "Use /effort xhigh.">
+<Optional: "Use scouts to map X before planning." / "Use /effort xhigh.">
 Give me short updates and a final summary with what was verified and what wasn't.
 ```
 

@@ -9,11 +9,11 @@ Questions are read-only: **don't edit, don't create files, don't install anythin
 
 1. Restate the question in one line and say what needs to be verified to answer it with confidence.
 2. If the answer depends on several sources, delegate in parallel, in a single message:
-   - local code → `scout` (Haiku), one area per agent;
-   - docs/web/repos/videos → `researcher` (Haiku), one source or topic per agent.
+   - local code → `scout`, one area per agent;
+   - docs/web/repos/videos → `researcher`, one source or topic per agent.
    Each prompt must be complete and self-contained: the question, where to look and the return format with sources.
    If you can answer by reading 1 or 2 files or with a quick search, do it yourself; don't delegate.
-3. Check the subagents' central claims before passing them on. Haiku can be confidently wrong.
+3. Check the subagents' central claims before passing them on. A subagent is as confident when it is wrong as when it is right.
 4. Answer in pt-BR:
    - **Short answer** first, in 1 to 3 sentences.
    - Then the **why**, with evidence (`file:line`, URL, timestamp).

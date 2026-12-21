@@ -15,5 +15,5 @@ Waiting: in T3 Code, `watch_pull_request` and end the turn, and it wakes you whe
    - Ignore findings from before the last push.
    - Check each finding against the code. Real finding: fix it. False one: reply with the reason.
    - Don't let the review expand the PR beyond its original goal. Out-of-scope suggestions become a "follow-up" in the reply.
-   - Every reply you post identifies itself as an agent and names the model ("— Claude Opus 5.5 (agent)").
+   - Every reply you post identifies itself as an agent and names the model ("— Claude Opus 5.6 (agent)").
 5. Stop and report when everything is green, reviews are resolved and the PR is approved. Also stop when something needs a human decision. **Merge only if the owner explicitly authorized it**, and under the conditions the owner set.

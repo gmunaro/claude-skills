@@ -47,7 +47,7 @@ const now = () => new Date().toISOString()
 // ---------- model call ----------
 
 /** Default `call`: text -> Claude through CLIProxyAPI (subscription). Returns { text, cost_usd, error }. */
-const defaultCall = (request) => callClaudeProxy({ proxy: CURRENT_CLAUDE['anthropic/claude-opus-5.5'], effort: 'medium' }, [{ text: request }])
+const defaultCall = (request) => callClaudeProxy({ proxy: CURRENT_CLAUDE['anthropic/claude-opus-5.6'], effort: 'medium' }, [{ text: request }])
 
 /** Calls `call` and normalizes the result (a bare string is accepted); an error in the call becomes an exception. */
 async function ask(call, request) {

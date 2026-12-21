@@ -31,11 +31,10 @@ import { quorumByAnswer } from './tally.mjs'
 
 export const MARKER = '[PANEL_FREE_ONLY]'
 export const PROXY = 'http://127.0.0.1:8317/v1'
-// Default Claude lineup, set by the owner on 2026-11-06: no Fable and no Opus high.
+// Default Claude lineup: only Opus and Sonnet 5.6 (owner, 2026-12-21), without Opus high (2026-11-06).
 export const CLAUDE_DEFAULT = [
-  { model: 'claude-haiku-5-5', efforts: ['low', 'medium', 'high'] },
-  { model: 'claude-sonnet-5-5', efforts: ['low', 'medium', 'high'] },
-  { model: 'claude-opus-5-5', efforts: ['low', 'medium'] },
+  { model: 'claude-sonnet-5-6', efforts: ['low', 'medium', 'high'] },
+  { model: 'claude-opus-5-6', efforts: ['low', 'medium'] },
 ]
 export const AGREEMENT_THRESHOLD = 7
 const PHASES = ['review', 'definition', 'problem', 'vote', 'decision']
@@ -117,7 +116,7 @@ function updateFreePool(catalog, proxyIds, force = false) {
     entered: r.change?.entered ?? [], left: r.change?.left ?? [], last_change: last }
 }
 
-/** "default", "none" or "claude-opus-5-5:low,high;claude-haiku-5-5:medium". */
+/** "default", "none" or "claude-opus-5-6:low,high;claude-sonnet-5-6:medium". */
 export function parseClaude(spec = 'default') {
   if (spec === 'none') return []
   const entries = spec === 'default' ? CLAUDE_DEFAULT : spec.split(';').filter(Boolean).map((part) => {
@@ -403,7 +402,7 @@ export function votePacket(items, artifact) {
 }
 
 /**
- * Agreement per item: mean weighted by the weight of each valid vote (published, estimated or floor; see weights.mjs).
+ * Agreement per item: mean weighted by the weight of each valid vote (see weights.mjs).
  * An item is applicable only with a mean ≥ threshold (7 to 10) and only if the vote has quorum.
  * Without quorum, the vote is advisory: each item gets `decision: conductor_decides` and the indication of the
  * mean (favorable ≥ threshold, unfavorable below); the conductor decides item by item and records the reason.
@@ -415,7 +414,7 @@ export function agreement(entries, ids, threshold = AGREEMENT_THRESHOLD, opts = 
   const { quorum } = quorumByAnswer(entries.map((e, i) => ({ e, ...w[i] })))
   const items = ids.map((id) => {
     const mean = total ? adm.reduce((s, x) => s + x.e.review.votes.find((v) => v.id === id).agreement * x.weight, 0) / total : null
-    const byType = Object.fromEntries(['published', 'estimated', 'floor'].map((t) => [t, adm.filter((x) => x.type === t).length]))
+    const byType = Object.fromEntries(['published', 'estimated', 'floor', 'equal'].map((t) => [t, adm.filter((x) => x.type === t).length]))
     const favorable = mean !== null && mean >= threshold
     return { id, agreement: mean === null ? null : +mean.toFixed(2), votes_by_type: byType,
       indication: mean === null ? null : favorable ? 'favorable' : 'unfavorable',
@@ -713,7 +712,8 @@ async function prepare(flags) {
   const directory = path.resolve(flags.directory ?? process.cwd())
   const key = proxyKey()
   const claude = parseClaude(flags.claude ?? 'default')
-  const noFree = flags.free === 'none'
+  // Free models only on an explicit owner request (2026-12-21).
+  const noFree = flags.free !== 'yes'
 
   const [catalog, proxy] = await Promise.all([
     noFree ? { data: [] } : getJson('https://openrouter.ai/api/v1/models'),
@@ -754,7 +754,7 @@ async function prepare(flags) {
     inventory.jobs = inventory.jobs.filter((j) => !bad.has(j.model))
   }
 
-  const probes = claude.length && !flags['no-claude-probe'] ? [await probeClaude(flags['probe-model'] ?? 'claude-haiku-5-5', key)] : []
+  const probes = claude.length && !flags['no-claude-probe'] ? [await probeClaude(flags['probe-model'] ?? 'claude-sonnet-5-6', key)] : []
 
   const cache = path.join(os.homedir(), '.cache/panel')
   const snapshot = readJsonIf(path.join(cache, 'intelligence-index.json'))

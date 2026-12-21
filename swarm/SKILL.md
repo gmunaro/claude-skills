@@ -9,78 +9,69 @@ You are the **conductor**: you decide, integrate and verify. Only subagents, cal
 
 ## The math that rules
 
-Each turn re-reads the whole context, so a long agent costs more than an expensive model (telemetry: Fable high of 64 min, $15.41; Opus high of 26 min, $3.45; Haiku, $0.02 to $0.06). So:
+Each turn re-reads the whole context, so a long agent costs more than an expensive model. And there is no almost-free worker: a `researcher` cost $0.41 on Sonnet 5.5 high (n=15) against $0.08 on Haiku 5.5 high (n=84), five times more (telemetry from 2026-11-20 to 2026-12-21; 5.6 has not been measured yet). So:
 
-- Sonnet, Opus or Fable only with a short scope, a ready input packet (the conductor or a Haiku gathers the facts first) and `maxTurns`. Long, exploratory work stays with Haiku. If the expensive model needs a lot of context and the task fits in the session, the conductor does it directly (its cache is warm).
+- Every subagent gets a short scope, a ready input packet and `maxTurns`. If the task needs a lot of context and fits in the session, the conductor does it directly (its cache is warm).
 - The worker writes the result to a file and returns one line, in a fixed format with a word cap.
-- More than about 3 files, a long page or a whole log: the reading goes to a Haiku. Known file or symbol: read it yourself.
+- Delegate the reading that would fill your context: more than about 3 files, a long page, a whole log. Known file or symbol: read it yourself.
 
 ## Router
 
 Before launching, classify the task and write one line for the owner, without asking for confirmation: `→ type 8, medium difficulty · implementer · sonnet high · A/B`. Every launch carries explicit `model` and `effort`, except `fork`. `general-purpose` and `claude` without `model` inherit the session's model, the most expensive (they were 22% of the cost in the history).
 
-H = Haiku 5.5, S = Sonnet 5.5, O = Opus 5.5, F = Fable 5.2, N = Gemini 4 Neon (via `delegate_task` on `antigravity`). Cond. = you (the conductor).
+Only two models (owner, 2026-12-21): S = `sonnet` (5.6) and O = `opus` (5.6). `haiku`, `fable` and older ids are out, in Workflow and `delegate_task` too. The exception is the `/panel` jury, which has two Geminis. Cond. = you (the conductor).
 
 | # | Type | Signal | Start | Method |
 |---|---|---|---|---|
 | 1 | One-off lookup | Known target, up to ~3 files | Cond. | Direct |
-| 2 | Repo sweep | "Where is X", "who uses Y"; output as `file:line` | `scout` H medium | Single variant; coverage A/B when the list decides something |
-| 3 | External research | Docs, changelog, price, version, video | `researcher` H medium | Coverage with different sources when it weighs on the decision |
-| 4 | Long document digestion | Transcript, log, spec | `researcher` H medium, one per document | Single variant; the conductor checks 3 quotes against the source |
-| 5 | Run checks | Typecheck, lint, tests against a definition of done | `auditor` H medium | The command is the oracle; read the last lines |
-| 6 | Triage | Label against a closed rubric | `general-purpose` H medium | Rubric + ~10% sample |
-| 7 | Mechanical edit | Rename, codemod, fixture, config | `implementer` H medium | Single variant + oracle |
-| 8 | Scoped implementation | Small feature or bug with a repro; a test proves it | By difficulty: simple `implementer` H high; medium S high; hard O high | Selection A/B when there is more than one plausible way; ladder above the starting point |
-| 9 | Hard bug | No repro, intermittent, many layers | O high in background, with a packet of what is already known; log reading and bisect with H medium. If Opus fails, N high (`antigravity`) or F high with the same packet and the rejected output | Move on to another topic and integrate when it comes back; `/devils-advocate` against the hypothesis before editing |
-| 10 | Performance | Latency, memory, FPS | Same as 9; the benchmark is the oracle. In an A/B with a benchmark, N high (or xhigh) joins as a variant from another model family | Selection A/B with a guardrail |
+| 2 | Repo sweep | "Where is X", "who uses Y"; output as `file:line` | `scout` S medium | Single variant; coverage A/B when the list decides something |
+| 3 | External research | Docs, changelog, price, version, video | `researcher` S medium | Coverage with different sources when it weighs on the decision |
+| 4 | Long document digestion | Transcript, log, spec | `researcher` S medium, one per document | Single variant; the conductor checks 3 quotes against the source |
+| 5 | Run checks | Typecheck, lint, tests against a definition of done | `auditor` S low | The command is the oracle; read the last lines |
+| 6 | Triage | Label against a closed rubric | `general-purpose` S low | Rubric + ~10% sample |
+| 7 | Mechanical edit | Rename, codemod, fixture, config | `implementer` S low | Single variant + oracle |
+| 8 | Scoped implementation | Small feature or bug with a repro; a test proves it | By difficulty: simple `implementer` S medium; medium S high; hard O high | Selection A/B when there is more than one plausible way; ladder above the starting point |
+| 9 | Hard bug | No repro, intermittent, many layers | O high in background, with a packet of what is already known; log reading and bisect with S medium. If it fails, a fresh O xhigh with the same packet and the rejected output | Move on to another topic and integrate when it comes back; `/devils-advocate` against the hypothesis before editing |
+| 10 | Performance | Latency, memory, FPS | Before launching, cond. writes a benchmark that reproduces the reported symptom (the scenario of the complaint, not a neighboring one) and notes the starting number; a bench that measures something else is not an oracle. With it ready, two O high variants from the first round, and the rest as in 9 | Selection A/B with a guardrail; exploration and delivery in [`ab.md`](ab.md) |
 | 11 | Broad refactor, migration, SPEC phase | Dozens of files | Cond. plans and integrates; each slice is type 7 when a codemod or fixed recipe covers all of its files, otherwise type 8 | `/premortem` on the plan; [`conducting.md`](conducting.md) |
 | 12 | Plan, architecture, stack | Shapes a lot of code, expensive to undo | Cond. | `/devils-advocate`; `/panel` if there are closed options and it is expensive to undo |
-| 13 | Diff review | Before integrating or opening a PR | Mechanical: the oracle only. Scoped: `reviewer` S high; O high if the diff came from Opus, from Fable or from the conductor. Risk (auth, money, data migration, removal of code or data in use, concurrency): `reviewer` O high, and `/devils-advocate` attacks the design | `/blind-review` + `/devils-advocate` |
+| 13 | Diff review | Before integrating or opening a PR | Mechanical: the oracle only. Scoped: `reviewer` S high; O high if the diff came from Opus or from the conductor. Risk (auth, money, data migration, removal of code or data in use, concurrency): `reviewer` O high, and `/devils-advocate` attacks the design | `/blind-review` + `/devils-advocate` |
 | 14 | Text for humans | PR, report, reply | Cond. | Direct, with `unslop` |
 | 15 | Long unattended task | The owner has left; more than 30 min | Cond.; workers by the type of each subtask, in background | The request to leave already authorizes the plan: write the plan and one checkpoint per phase to a file |
 | 16 | Subjective decision | Choice with no oracle | Trivial (name, text, format, team convention): cond. decides. Any other choice among 2 to 4 options with no oracle: `/panel` on its own, without asking; full if it is expensive to undo, quick if not | Majority, or ask the owner |
-| 17 | SVG art | Create or edit any `.svg` | `svg-artist` (F xhigh), always. A session that does not list this agent: `general-purpose` with `model: "fable"`, `effort: "xhigh"` | Start from a base (vectorized version, rig or similar piece) and fix locally, with the structure fixed: drawing from scratch lost 2 of 2. Accept by blind vote in `/curation` |
-| 18 | Skill, CLAUDE.md, agent definition | Create or edit an instruction that other agents will read | F high | `writing-for-agents`; cheap replay of the old version against the new one before switching; atomic swap with a copy |
+| 17 | SVG art | Create or edit any `.svg` | `svg-artist` (O xhigh), always. A session that does not list this agent: `general-purpose` with `model: "opus"`, `effort: "xhigh"` | Start from a base (vectorized version, rig or similar piece) and fix locally, with the structure fixed: drawing from scratch lost 2 of 2. Accept by blind vote in `/curation` |
+| 18 | Skill, CLAUDE.md, agent definition | Create or edit an instruction that other agents will read | Cond. or O high | `writing-for-agents`; cheap replay of the old version against the new one before switching, on the cases of that type ([`ladder.md`](ladder.md), step 6); atomic swap with a copy |
 
 **Expensive to undo:** it touches production data, a public contract or a paid vendor, or reverting costs more than ~1 day of rework.
 
 **Difficulty (type 8).** Simple: one file, one obvious way, an existing test. Medium: 2 to 5 files or a local design decision. Hard: shared state, concurrency, many layers, or the simple level already failed. When unsure, start at the lower one: the ladder goes up.
 
-**Ladder (whenever it fails).** Failing means getting it wrong, getting stuck, or saying "done" without the requested evidence. If only evidence is missing: `SendMessage` asking for the command and its output. Otherwise, in this order, which is the only order: (1) fix the prompt and relaunch; (2) if it is Haiku medium, move up to Haiku high; (3) split the subtask; (4) move up a model (H high, S high, O high, N high or F high); (5) the conductor does it directly. Nobody goes up to xhigh outside the exceptions below. With no oracle, the failure is whatever the conductor finds when checking. With an oracle, read [`ladder.md`](ladder.md) before relaunching.
+**Ladder (whenever it fails).** Failing means getting it wrong, getting stuck, or saying "done" without the requested evidence. If only evidence is missing: `SendMessage` asking for the command and its output. Otherwise, in this order, which is the only order: (1) fix the prompt and relaunch; (2) split the subtask; (3) climb one step (S medium, S high, O high, O xhigh); (4) the conductor does it directly. With no oracle, the failure is whatever the conductor finds when checking. With an oracle, read [`ladder.md`](ladder.md) before relaunching.
 
-**Effort ceilings.** `max` only at the owner's request: Haiku max spent 3 times the output of high and fell over from compaction. `xhigh` only for a long unattended task, for SVG (Fable xhigh, owner's decision of 2026-11-13) and for Neon in a performance A/B with an objective benchmark (type 10). An effort the owner asks for goes on the worker for the task's type, without changing the type or the method, with the expected cost stated in one line.
+**Effort ceilings.** `max` only at the owner's request. `xhigh` is for Opus, with a short scope and a closed packet, in these cases:
+- SVG (type 17) and UI design;
+- the last step of the ladder, after O high failed;
+- a workstream going in circles (3 rounds without closing, or always "more to do" with no blocker): a fresh Opus, without the conversation, audits the work and says what is actually missing to integrate; the conductor checks and decides;
+- a long unattended task.
 
-**Fable x Opus** (sources in [`models.md`](models.md)). Opus is the default and is the conductor. Tie-breaker: what can be proven with an oracle stays on Opus; what has no objective measure (visual, text, variety of ideas) goes to Fable. Fable costs twice as much per token and has less than a quarter of Opus's quota, so the conductor calls it as a subagent, with a short scope, a closed packet and `maxTurns`, in these cases, as long as the Fable quota is not closed (**Quota**, below):
-- SVG (type 17, xhigh) and UI;
-- skill, CLAUDE.md and agent definition (type 18, high);
-- options for a `/panel` when the request does not bring them: asked for 5 solutions, Opus returns similar options;
-- a hard bug after Opus failed (type 9) and step 5 of the ladder;
-- a workstream going in circles (3 rounds without closing, or Opus keeps finding "more to do" with no blocker): Fable high audits the work and says what is actually missing to integrate; the conductor checks and decides.
+An effort the owner asks for goes on the worker for the task's type, without changing the type or the method, with the expected cost stated in one line.
 
-**Neon via Antigravity (Pro account, sources in [`models.md`](models.md)).** It comes in via `delegate_task` (`providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`, `options: { thought_level: "high" }`) in these cases:
-- PR review in `council` and in the `sol-loop` pilot (CLAUDE.md, `tstack` section);
-- a performance A/B with an objective benchmark (type 10; `thought_level: "xhigh"` only with a benchmark);
-- a hard bug after Opus failed (type 9) or a workstream going in circles, as an alternative to Fable high from another model family;
-- continuity when Claude's general bucket closes.
+**Options for a `/panel`** when the request does not bring them: 2 or 3 O high agents in parallel, each one held to a different angle. A single agent asked for 5 solutions tends to return variations of the same one ([`models.md`](models.md)).
 
-On the Pro account the quota is short: keep Haiku on types 2 to 7 and Opus as the daily conductor; SVG stays on Fable xhigh. In any use of Neon, require `file:line` or real command output for every claim (in the static-analysis bench with no execution, it got 10 of 72 claims wrong). Pruning rule: measure `n >= 5` in the scoreboard (real blockers vs. false alarms in review; a pass with an oracle on types 9 and 10) before promoting or retiring it.
+**Other providers** (Gemini through Antigravity, free models through OpenCode) stay installed but off every route, except Neon and Helium as `/panel` jurors: for anything else, only on an explicit owner request in that task. How to call them: [`models.md`](models.md).
 
-**Public-facing work is Opus high (owner, 2026-11-18).** Website, README, public docs, store page and listing (Play, itch, Steam), and the text and screenshots of those pages run on Opus high, in the workstream and in the subagents, even when the work is visual or text. The exception is creating or editing an `.svg`, which stays with `svg-artist`.
+**Public-facing work is Opus high (owner, 2026-11-18).** Website, README, public docs, store page and listing (Play, itch, Steam), and the text and screenshots of those pages run on Opus high, in the workstream and in the subagents. `.svg` stays with `svg-artist`.
 
-Reviewer, advocate and juror stay on Opus: when judging, Fable lets more through and costs twice as much. Fable effort: `xhigh` for SVG, `high` for the rest, `max` never on code (it scores worse than xhigh; if the owner asks for it, warn about this first).
+**Quota.** Quota is not a brake (owner, 2026-11-17): running out of the week's quota before the reset is fine; what matters is the final product. Do not lower model, effort, A/B or panel because of the spending pace, and do not cite quota to the owner as a reason not to do something. The real limit is the PC (**The parallelism is the bottleneck's**, below): keep launching as long as the machine runs the commands inside the 5 min cache window, with no agent parked waiting for a resource. The quota is read live from CLIProxyAPI, per account, in the general weekly bucket, which both models spend from. Each account counts as 100, so two enabled accounts add up to 200; the "Claude quota" line at session start shows "spent of capacity" (`node ~/.claude/skills/swarm/scripts/cota.mjs` prints the per-account table). There are only two states:
+- **`free`:** some account has headroom.
+- **`closed`:** not a brake (owner, 2026-12-18: "we need to burn the last few %"). Keep launching and resuming workstreams until the provider actually refuses; then write a checkpoint, stop and tell the owner the time of the reset.
 
-**Quota.** Quota is not a brake (owner, 2026-11-17): running out of the week's quota before the reset is fine; what matters is the final product. Do not lower model, effort, A/B or panel because of the spending pace, and do not cite quota to the owner as a reason not to do something. The real limit is the PC (**The parallelism is the bottleneck's**, below): keep launching as long as the machine runs the commands inside the 5 min cache window, with no agent parked waiting for a resource. The quota is read live from CLIProxyAPI, per account, in two weekly buckets: the general one, which every model spends from, Fable included, and Fable's own. Each account counts as 100, so two enabled accounts add up to 200; the "Claude quota" line at session start shows "spent of capacity" (`node ~/.claude/skills/swarm/scripts/cota.mjs` prints the per-account table). There are only two states:
-- **`free`:** some account has headroom. The table and the Fable cases apply in full.
-- **Fable `closed`:** no account has Fable. SVG goes to `general-purpose` Opus high; the rest, Opus high (or Neon high on types 9 and 10).
-- **General `closed`:** Claude stops; delegate or carry on via `antigravity` (`gemini-4-neon`, `thought_level: "high"`) while there is Pro quota, and tell the owner the time of the Claude reset.
-
-A `PreToolUse` hook denies the call to Fable only when Fable is closed, and says what to relaunch. An explicit owner request passes with `[fable:gmunaro]` in the prompt.
+A `PreToolUse` hook (`cota.mjs --hook`) checks the model of each `Agent` and `delegate_task` call and, when it denies one, says what to relaunch. An explicit owner request for another model passes with `[model:gmunaro]` in the prompt.
 
 The accounts are distributed by the scheduled task `CLIProxy Cota`, every 15 min:
 - the script never enables or disables an account (owner, 2026-11-19): an account at 95% or more in the general bucket only goes to priority 0 and keeps serving until Anthropic refuses;
 - an account the owner disabled in the dashboard stays out of the rotation and out of the calculation until the owner re-enables it;
-- among the accounts with headroom, the one that resets first has priority, so the quota does not expire unused;
-- Fable exhausted on one account cools down only Fable on it (`model-level-cooling` in the proxy).
+- among the accounts with headroom, the one that resets first has priority, so the quota does not expire unused.
 
 The changes are logged in `~/.claude/cota/mudancas.log`.
 
@@ -88,7 +79,7 @@ The changes are logged in `~/.claude/cota/mudancas.log`.
 
 ## Launching
 
-- Native Agent by default (cheaper, cached); T3 Code's `delegate_task` only for a long task the owner wants to follow on their phone or that needs another provider.
+- Native Agent by default (cheaper, cached); T3 Code's `delegate_task` only for a long task the owner wants to follow on their phone.
 - Independent subtasks go out in the same message, in background; carry on with other work until the notification arrives, without polling for progress.
 - Whoever edits in parallel goes with `isolation: "worktree"`. Each file has a single owner.
 - **The parallelism is the bottleneck's.** Count what the agents will compete for:
@@ -116,7 +107,7 @@ Approach: <angle of this variant>.
 Add as the work requires:
 - **Web research:** "Today is YYYY-MM-DD. Versions, prices and 'the latest' may have changed since your training: search before stating anything. If the premise of the question is false, say so."
 - **Verifiable edit:** "Before saying done, run a real check that exercises the change (tests, typecheck, build or the command itself). A syntax-only check does not count. If no check can run, say which one and why. Prove each new test by mutation: undo the fix, watch the test fail, restore, and show both outputs."
-- **Haiku on a long task:** "Write the result as you go, one section per Edit. What fills your context is your own reasoning."
+- **Reading or long task:** "Write the result as you go, one section per Edit."
 
 ## Large task, A/B and Workflow
 

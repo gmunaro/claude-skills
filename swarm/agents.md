@@ -11,8 +11,8 @@ A new agent is worth it when the same briefing has already repeated, or will rep
 ```yaml
 ---
 name: short-name
-description: <what it does> (<model>). Use for <trigger 1>, <trigger 2>. <what it never does>.
-model: haiku            # explicit (haiku, sonnet, opus or fable, per the router table), so it does not inherit the session's model
+description: <what it does>. Use for <trigger 1>, <trigger 2>. <what it never does>.
+model: sonnet          # explicit, sonnet or opus per the router table, so it does not inherit the session's model; an alias, never an id with a version
 effort: medium         # explicit; the router passes another at launch when the task calls for it; never max
 tools: Read, Grep, Glob, Bash   # allowlist; if omitted, inherits everything
 isolation: worktree     # only for agents that edit code in parallel
@@ -21,7 +21,7 @@ maxTurns: 40            # optional safety cap; output that hits it is marked as 
 ```
 
 - **`tools` in background:** a background subagent (the default) keeps only `Read`, `Grep`, `Glob`, `LSP`, `Bash`, `PowerShell`, `Edit`, `Write`, `NotebookEdit`, `WebFetch`, `WebSearch`, `TodoWrite`, `Skill`, `ToolSearch`, `EnterWorktree`, `ExitWorktree`, `Monitor`, `TaskStop`, `SendMessage` and `Artifact`, plus MCP tools. A tool outside this list disappears without an error. If the list resolves to nothing, the launch fails.
-- **`omitClaudeMd: true`** removes CLAUDE.md from the initial context, and with it the user's safety rules (processes, files outside the repo, git). Use it only on an agent that has none of `Bash`, `Edit` or `Write` and receives everything through the prompt. Don't use it to save money: on a Haiku the saving is negligible.
+- **`omitClaudeMd: true`** removes CLAUDE.md from the initial context, and with it the user's safety rules (processes, files outside the repo, git). Use it only on an agent that has none of `Bash`, `Edit` or `Write` and receives everything through the prompt.
 - **`background: true`** forces background even when the conductor asks for foreground.
 - **`skills`** injects the full content of each listed skill. List only what the agent uses on every run.
 - **`autoCompactWindow`** is an integer (`200000`, not `200k`). **`cacheTtl`** goes inside `experimental:`.
@@ -38,6 +38,6 @@ What changes per run (today's date, files, definition of done) goes in the launc
 
 ## After creating it
 
-- A new agents directory is only read after Claude Code restarts. A new file in an existing directory shows up without a restart.
+- A new agents directory is only read after Claude Code restarts. A new file in an existing directory shows up without a restart, but an open session keeps the old version of an edited agent (measured on 2026-12-21: `model` and `effort` changed in the file only took effect in a new session).
 - Launch the agent once with a trivial task and check in `/tasks` that it ran on the expected model: a model blocked by the organization is swapped for another, and the warning only appears in an interactive session.
-- A user agent named `Explore` replaces the built-in one and keeps its own `model`. This is how to make Claude Code's automatic exploration run on Haiku.
+- A user agent named `Explore` replaces the built-in one and keeps its own `model`. Without that, the built-in one runs on the session's model (https://code.claude.com/docs/en/sub-agents, "Built-in subagents").

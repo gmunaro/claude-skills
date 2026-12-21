@@ -24,6 +24,15 @@ test('weight: published in full, estimated at half, floor = half of the lowest k
   assert.ok(!isValidEstimate(est(20, { source: 'not a url' })))
 })
 
+test('Claude-only group without an index for everyone: equal vote; with an index for everyone or another model, the normal rule', () => {
+  const o = { model: 'claude-opus-5-6' }, s = { model: 'claude-sonnet-5-6' }
+  const equal = [{ weight: 1, type: 'equal' }, { weight: 1, type: 'equal' }]
+  assert.deepEqual(weights([o, s]), equal)
+  assert.deepEqual(weights([{ ...o, index: pub(50) }, s]), equal)
+  assert.deepEqual(weights([{ ...o, index: pub(50) }, { ...s, index: pub(40) }]).map((w) => w.weight), [50, 40])
+  assert.deepEqual(weights([{ ...o, index: pub(50) }, { model: 'x/y:free' }]).map((w) => w.type), ['published', 'floor'])
+})
+
 test('log-linear calibration recovers an exponential curve and rejects a non-positive index', () => {
   const anchors = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((score) => ({ score, index: 2 * Math.exp(5 * score) }))
   const c = calibrate(anchors, 0.25, { log: true })

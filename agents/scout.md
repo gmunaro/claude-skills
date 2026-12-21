@@ -1,9 +1,9 @@
 ---
 name: scout
-description: Fast read-only codebase explorer (Haiku 5.5, medium). Use for fan-out searches across many files, "where is X / how does Y flow / what uses Z" questions, mapping an unfamiliar repo, or gathering context before the orchestrator plans. Launch several in parallel for different areas. Never edits.
+description: Fast read-only codebase explorer (Sonnet medium). Use for fan-out searches across many files, "where is X / how does Y flow / what uses Z" questions, mapping an unfamiliar repo, or gathering context before the orchestrator plans. Launch several in parallel for different areas. Never edits.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit
-model: haiku
+model: sonnet
 effort: medium
 color: cyan
 ---

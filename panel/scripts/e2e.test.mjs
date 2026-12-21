@@ -40,10 +40,10 @@ test('full flow: collect restores the packet, close finishes, tally decides thro
   packets.forEach((p) => fs.writeFileSync(p.path, p.prompt))
   const queried = new Date().toISOString()
   const snapshot = { scale: 'Artificial Analysis Intelligence Index', version: '4', queried_at: queried, models: [
-    { slug: 'claude-haiku-5-5-low', aa_id: 'h', name: 'Haiku', value: 40, source: 'https://artificialanalysis.ai/models/h' },
-    { slug: 'claude-sonnet-5-5-low', aa_id: 's', name: 'Sonnet', value: 50, source: 'https://artificialanalysis.ai/models/s' }] }
-  const plan = buildPlan({ jobs: [{ group: 'claude', model: 'claude-haiku-5-5', effort: 'low' },
-    { group: 'claude', model: 'claude-sonnet-5-5', effort: 'low' }, { group: 'free', model: 'x/slow:free', effort: 'default' }],
+    { slug: 'claude-opus-5-6-low', aa_id: 'h', name: 'Opus', value: 40, source: 'https://artificialanalysis.ai/models/h' },
+    { slug: 'claude-sonnet-5-6-low', aa_id: 's', name: 'Sonnet', value: 50, source: 'https://artificialanalysis.ai/models/s' }] }
+  const plan = buildPlan({ jobs: [{ group: 'claude', model: 'claude-opus-5-6', effort: 'low' },
+    { group: 'claude', model: 'claude-sonnet-5-6', effort: 'low' }, { group: 'free', model: 'x/slow:free', effort: 'default' }],
     runtimeModels: ['x/slow:free'], packets, threadId: 'thread-e2e', phase: 'decision', snapshot })
   plan.created_at = new Date().toISOString()
   const planFile = path.join(round, 'plan-t3.json')
@@ -97,7 +97,7 @@ test('full flow: collect restores the packet, close finishes, tally decides thro
 
   const hist = JSON.parse(fs.readFileSync(path.join(root, '.cache/panel/history.json'), 'utf8'))
   const models = Object.values(hist.rounds)[0].models
-  assert.deepEqual(models['claude-haiku-5-5'], { group: 'claude', attempts: 1, valid: 1 })
+  assert.deepEqual(models['claude-opus-5-6'], { group: 'claude', attempts: 1, valid: 1 })
   assert.equal(models['x/slow:free'], undefined, 'canceled does not count in the history')
   fs.rmSync(root, { recursive: true, force: true })
 })
