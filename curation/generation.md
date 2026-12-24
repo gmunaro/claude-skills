@@ -64,7 +64,7 @@ Current rankings (research of 2026-11-07, identity checked by name on 2026-11-08
 ### 7. Panel review (`prompt.mjs prepare-review | apply-review`)
 
 1. `prepare-review --prompt dir/prompt.json --context context.json --out dir` writes `items.json` (one change per item) and `packet.txt` (the panel's agreement vote).
-2. The conductor runs the vote in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md), section 7), with its default lineup, in folder `dir` (`C` = `node ../panel/scripts/panel-t3.mjs`):
+2. The conductor runs the vote in the panel's pipeline ([pipeline.md](../panel/pipeline.md), section 7), with its default lineup, in folder `dir` (`C` = `node ../panel/scripts/panel-t3.mjs`):
    1. `C prepare --thread <conductor thread id> --prompt packet.txt --use-packet --output batch --phase vote --claude default --label "prompt review <target>"`
    2. `C pending --plan batch/plan-t3.json` and one `delegate_task` per listed call (same `task`, `target`, `title` and `clientRequestId`); after each dispatch, `C register --plan batch/plan-t3.json --id <clientRequestId> --task <taskId>` (`--failure "<text>"` when the task fails).
    3. With the reviews back: `C close --plan batch/plan-t3.json --items items.json`.

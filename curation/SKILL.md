@@ -5,7 +5,7 @@ description: Curation, the paid jury that judges and generates media (image, aud
 
 # Curation
 
-The panel judges text with a jury of four votes. Curation judges and generates **media** with paid models, which the owner authorized on 2026-11-07 for this purpose only. The panel's rule does not change: the prompt review runs in the panel's pipeline ([free-pipeline.md](../panel/free-pipeline.md)), with the panel's lineup.
+Curation judges and generates **media** with paid OpenRouter models, which the owner authorized for this purpose only (2026-11-07).
 
 Scripts are in `scripts/` (Node 24, no dependencies):
 
@@ -16,17 +16,11 @@ Scripts are in `scripts/` (Node 24, no dependencies):
 | `prompt.mjs` | jury critiques, recommended prompt, panel review, loop |
 | `context.mjs` | library: player context and option anonymization |
 
-Validation, quorum, tally, agreement and the table come from `../panel/scripts/`, imported. Read "Triage" in the [panel skill](../panel/SKILL.md), the quorum and the weights in [free-pipeline.md](../panel/free-pipeline.md) and, before a hill climb, "Artifact refinement" in the panel skill.
-
-## Catalog modalities
-
-OpenRouter declares in `architecture` what each model takes in and puts out. Curation uses both lists explicitly:
-- **Juror** (media-to-text): `input_modalities` contains the round's media and `output_modalities` contains `text`. The round checks this against the live catalog. A model that left, stopped accepting the media, or stopped answering in text is out, with the reason and no substitute.
-- **Generator** (text-to-media): `output_modalities` contains `image`, `video`, `audio` (music) or `speech` (speech). The query uses `/models?output_modalities=all`, because the default list only returns models with text output.
+Validation, tally and the table are imported from `../panel/scripts/`; the quorum and the weights are in [pipeline.md](../panel/pipeline.md), sections 3 and 6.
 
 ## Flows
 
-Working folders go in `C:/tmp/curation/` or the task's scratch, never in the game repo. The game repo is read-only. Each command below states input, output, done and how to read it.
+Working folders go in `C:/tmp/curation/` or the task's scratch, never in the game repo. The game repo is read-only.
 
 ### 1. Jury (`curation.mjs jury | build-jury`)
 
@@ -55,7 +49,7 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 
 ### 3. Judge (`curation.mjs run`)
 
-1. **Triage** as in the panel: decision (2 to 4 versions), scores (hill climb) or fact/oracle (does not run).
+1. **Triage**: decision (2 to 4 versions), scores (hill climb) or fact/oracle (does not run).
 2. **Input**, with minimal examples:
    - Decision: `{ "question": "Which Crowmother portrait to use?", "options": [{ "id": "c1", "text": "portrait with open wings", "media": ["c1.png"] }, { "id": "c2", "text": "profile portrait", "media": ["c2.png"] }], "categories": ["readability_on_screen", "fidelity_to_canon"], "evidence": "facts common to the options" }`
    - Scores (`--mode scores`): `{ "objective": "Scores for the Crowmother portrait", "categories": ["readability_on_screen", "palette"], "anchors": "", "media": ["portrait.png"] }`
@@ -77,32 +71,24 @@ Snapshot per category in `data/jury-<category>.json`: up to 9 jurors, the benchm
 | Result | Action |
 |---|---|
 | `decision` | proceed with `original_choice` |
-| `divergence` | goes to the owner with the best argument from each side. In the loop (flow 8) it does not: in j1 the tiebreak is the highest weighted score; in judge_final, if the current one loses, it is replaced by the one with the highest mean across categories |
+| `divergence` | goes to the owner with the best argument from each side. In the loop (flow 8) the tiebreak is automatic ([generation.md](generation.md)) |
 | `missing_fact` | find the fact and run once more |
 | `insufficient` | report the reasons; with no quorum twice, stop |
 
    Anyone who failed shows up in `discarded` and in the table, with no zero score and no substitute.
 
-   **Two scales.** The score from `--mode scores` and the per-category score that comes out of a decision do not compare: the decision's came out 1.1 to 1.3 points higher for the same piece (AAA body, 2026-11-09). When you cite a score, say which scale it came from.
+   **The score is not a goal.** It stayed between 5.7 and 6.1 across three versions that the blind vote ranked 8 to 1 and 9 to 0. A round is accepted by the blind decision between 2 options, the candidate against the previous version; with 4 similar sheets the vote spreads out and gives `divergence`. That head-to-head closes the round and does not count as a new one; the flow 8 loop builds its own finalists. Scores only say which category to attack. When you cite one, say its scale: inside a decision it comes out 1.1 to 1.3 points above the one from `--mode scores`.
 
-   **The absolute score is not a goal.** It stayed between 5.7 and 6.1 across three versions that the blind vote ranked 8 to 1 and 9 to 0, and the same version varied 0.76 from one jury to another. A round is accepted by the blind decision of the candidate against the previous version; the scores say which category to attack and stay in the record.
+   **Reference library.** With `references` in the input, `at_reference_level` says how far the piece is from the game's bar; the blind vote still closes the round. The promotion cut only holds in a decision round. The promotion rule, and the script that applies it, live in the project.
 
-   **Head-to-head of 2.** With 4 similar sheets the vote spread out and gave `divergence` (2 of 2); the decision between 2 options separated 9 to 0. In a round-based hill climb, accept the round by judging the candidate against the previous one, with no third options. That head-to-head closes the current round; it does not count as a new round. The flow 8 loop builds its own finalists and follows its own count.
+   **Cap of 3 rounds** per target in any jury loop (owner, 2026-11-09); the baseline does not count. Each round attacks the lowest categories with a local fix. Whoever edits SVG between rounds is the `svg-artist`.
 
-   **Cap of 3 rounds** per target in any jury loop (owner, 2026-11-09); the baseline does not count. Each round attacks the lowest categories with a local fix: the rounds that changed the piece's structure lost 2 of 2. Whoever edits SVG between rounds is the `svg-artist` (type 17 of the `swarm`).
-
-   **Reference library.** With `references` in the input, the bar for the piece is the project's library of best-rated pieces, not just the previous version: the blind vote still closes the round, and `at_reference_level` says how far the piece is from the bar. That score is on the decision scale; the same piece in `--mode scores` comes out lower, so the promotion cut only holds in a decision round. The winner that passes the cut joins the library and becomes a reference for the next pieces. The promotion rule, and the script that applies it, live in the project.
-
-   **Outside reader.** A category that measures someone who arrives with no context ("understands without having played") stays out of the jury with `--context`: it goes to the cold reader of `/panel`.
+   **Outside reader.** A category that measures someone who arrives with no context ("understands without having played") stays out of the jury with `--context`: it goes to the [cold reader](../panel/cold-reader.md).
 7. **Show** `table.html` in T3 (`html_preview`, then `html_render`) and cite the measured cost from `cost.json` against the cap.
 
 ### 4 to 8. Generate candidates, prompt and loop
 
 To build the generator top (4), generate candidates (5), take the recommended prompt from the critiques (6), take it to panel review (7) or run the loop judge → recommend → review → generate → judge (8), read [generation.md](generation.md). A judging-only round does not need it.
-
-## Scoreboard
-
-One line per paid round in the `swarm` scoreboard, in the format and the writing method of its "Verify and close" section (through the shell, without opening the file). The type is 16; the method is `curation-<category>-<mode>` or `curation-generate-<category>`; the result carries valid/planned and the measured cost; the reason says what the round taught.
 
 ## Known limits
 
@@ -112,8 +98,8 @@ One line per paid round in the `swarm` scoreboard, in the format and the writing
 - Gemini Omni (2026-11-07): reference only at 640x360 and no `generate_audio`; 0.069504 $/s at 720p.
 - Speech only judges: the speech generation route was not verified. `build` writes the speech subtype with `judging_only` and reason `no_verified_route`, and `generate --category speech` exits before the estimate with `zero_candidates` and that reason, until someone measures the route.
 - Video-MME-v2 only covers models up to Feb 2026.
-- The Arena Vision scores of the 5 paid jurors are almost equal to each other (1290 to 1294). Opus and Sonnet 5.6, with no score, weigh half a paid juror each: with all 7 valid, the paid ones add up to 5/6 of the image vote.
+- Opus and Sonnet 5.6 have no Arena Vision score yet and weigh half a paid juror each: the paid ones add up to 5/6 of the image vote.
 
 ## Tests
 
-`node --test scripts/*.test.mjs` covers jury, rotation, anonymity, context, duration, cap, resend, Claude route, the scores and vote modes, generation, the generate → for-judging → run handoff, prompt and loop, all with a simulated network and no spend. When you change something the panel exports, also run `node --test` in `../panel/scripts/`.
+`node --test scripts/*.test.mjs`, with a simulated network and no spend. When you change something the panel exports, also run the tests in `../panel/scripts/`.

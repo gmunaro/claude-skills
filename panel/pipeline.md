@@ -1,53 +1,22 @@
 # Review pipeline in T3
 
-Operating manual for the pipeline of Claude reviews, plus the free models when the owner asks for them, dispatched by `scripts/panel-t3.mjs` as tasks visible in T3 and counted by Intelligence Index weight. The default text panel does not use this pipeline: it runs the jury of four votes described in [SKILL.md](SKILL.md). Use this manual in two cases:
+Claude reviews dispatched by `scripts/panel-t3.mjs` as tasks visible in T3 and counted by weight. `/curation` uses it, for the prompt review (flow 7 of `../curation/generation.md`) and through the counting libraries.
 
-- `/curation` requires it (flow 7, prompt review, in `../curation/generation.md`), or imports the counting libraries (`panel-t3.mjs`, `tally.mjs`, `weights.mjs`, `panel-table.mjs`);
-- the owner asks for "panel free" by name: only then pass `--free yes` to `prepare`. Without the flag the round is Claude only, and everything below about free models, OpenCode and the pool does not apply.
+The parts about free models and OpenCode only apply when the owner asks for "panel free" by name: then also read [free-models.md](free-models.md) and pass `--free yes` to `prepare`.
 
 `<skill>` below is `~/.claude/skills/panel`. Before touching any script, run `node --test <skill>/scripts/*.test.mjs`.
 
-## 1. Inventory and lineup
-
-Find the free models from the current OpenRouter catalog, with every applicable price equal to zero, and cross-check them against the proxy and the T3 catalog. Include every effort level actually advertised, and record exclusions and levels whose effect is unconfirmed. If the owner asks for free models only, don't probe Claude.
-
-- Read `https://openrouter.ai/api/v1/models`. Save the date, IDs and prices. Check every price component that applies to the request, not just input and output. A `:free` suffix alone does not prove the price; an advertised price of zero does not prove availability.
-- Cross-check with `/v1/models` on the active CLIProxyAPI. For OpenRouter, use the proxy's authenticated route and enforce a maximum price of zero when that option is supported. Keep the exact free ID and disable paid fallback.
-- Query the execution tool's capabilities for the efforts of each model. Confirm the mapping all the way to the backend. A pair rejected as an invalid effort is marked `unsupported`, with the error recorded. An effort that is accepted but whose effect is not confirmed is marked `requested_unconfirmed` in the report.
-- Models that do not produce a text review, aliases with no resolved identity, and unavailable endpoints are listed with the reason. Do not silently swap a classifier for a chat model.
-- The list of available models is frozen before the votes. A later failure is recorded in `discarded` and stays out of the quorum denominator (rule of 2026-11-07). Discovering an unsupported effort requires a new manifest before the count is redone.
-
-Add Claude when access is proven by a real call through the same route the participants use, whether a subscription or organization credit the owner authorized. A listed model or an existing credential doesn't prove credit. The probe uses the proxy and the T3 route, with no paid-API fallback. Do not retry several times when the response already reports missing credits. Fix a cost cap for the Claude participants before the round and measure usage in the proxy afterwards. The failure of a free model or of Claude does not authorize another paid model.
+## 1. Lineup
 
 The default Claude lineup (`--claude default`) is Sonnet 5.6 at low, medium and high, and Opus 5.6 at low and medium. Opus high is out by the owner's decision (2026-11-06). Each pair's index comes from the Artificial Analysis page for that effort.
 
-`scripts/panel-t3.mjs` expands the inventory pairs: `freeJobs(catalog, proxyIds, variants)` for the free models and `parseClaude(spec)` for the Claude lineup. `prepare` uses both and runs the Claude probe.
+Add Claude when access is proven by a real call through the same route the participants use, whether a subscription or organization credit the owner authorized. A listed model or an existing credential doesn't prove credit. The probe uses the proxy and the T3 route, with no paid-API fallback. Do not retry several times when the response already reports missing credits. Fix a cost cap for the Claude participants before the round and measure usage in the proxy afterwards. The failure of a free model or of Claude does not authorize another paid model.
 
-The free pool (eligible pairs from the OpenRouter catalog that are present in the proxy) is refreshed once a day in `~/.cache/panel/free-pool.json`, by the 06:00 scheduled task and by the first `prepare` with a snapshot older than 24 hours. The `prepare` summary carries `pool` with `entered`, `left` and `last_change`; show the owner who came in or left. `pool --force` refreshes immediately.
+The list of participants is frozen before the votes.
 
-Each finished round goes into `~/.cache/panel/history.json`; `prepare` removes from the lineup any free model with at least 3 attempts in the last 14 days and fewer than one third valid reviews, and lists the cut in `excluded_by_history`. It comes back on its own after 14 days without an attempt; `--no-history` turns the cut off. `history` shows the table and imports old collections with `--collections`.
+## 3. Weights
 
-## 2. Free-only protection
-
-Cost scope: the owner's explicit choice of a paid model in T3 Code applies to that conversation or role. It does not widen the panel lineup. The orchestrator's main conversation stays outside the `[PANEL_FREE_ONLY]` marker; apply the marker to the voters' OpenCode sessions. Claude joins through T3's Claude provider (`providerInstanceId: claudeAgent`), via CLIProxyAPI, with a subscription or organization credit authorized by the owner and proven by a real call on that route. It never joins through the paid OpenRouter API.
-
-Mandatory preflight: confirm on the execution instance that the `panel-free-only.ts` plugin is loaded, that `small_model` and the effective models for `title`, `summary` and `compaction` are free, and that OpenRouter points to the proxy. Run the tests `node --test ~/.config/opencode/council-free-policy.test.mjs ~/.config/opencode/council-free-plugin.test.mjs` when you change the protection. An instance that is already running must reload the configuration before the real tests.
-
-Prefix every voter's OpenCode task with `[PANEL_FREE_ONLY]`. The marker turns on protection for the whole session; it does not change the question or reveal the count to the voters. Do not launch a session without the marker. The protection requires a confirmed price of zero and applies `provider.max_price.prompt = 0`, `provider.max_price.completion = 0` and `provider.allow_fallbacks = false` to the final request. If the catalog is missing or a fallback is attempted, stop without sending the call. Titles, summary and compaction are protected even outside marked sessions. All participant tokens go through CLIProxyAPI; an unknown price, an invalid route or missing proof blocks the send.
-
-The marker goes in each child's task, not in the queue message sent to the parent, to preserve the paid model the owner explicitly chose as orchestrator. The queue message only references the file and its hash. Claude reviews use `delegate_task` with `providerInstanceId: claudeAgent`, the model ID and `options.effort`; the task is the same as for the free models, without the marker.
-
-## 3. Intelligence Index, weights and scheduled task
-
-Refresh the official indexes at least daily and require a snapshot under 24 hours old. Before collection, run `scripts/update-indices.mjs`. With a key, the current endpoint, per the [official OpenAPI](https://artificialanalysis.ai/api/v2/openapi), is `GET https://artificialanalysis.ai/api/v2/language/models/free`, authenticated with `x-api-key`. Use all pages and the `intelligence_index_version` field from the response. The old endpoint `/api/v2/data/llms/models` returned 410 when checked on 2026-11-06.
-
-Without a key, query `https://artificialanalysis.ai/models` and the verified official pages listed in `~/.cache/panel/public-sources.json`. `scripts/public-indices.mjs` reads the model objects already delivered in the public HTML, without running scripts or touching authenticated data. It requires a stable identity, an `intelligenceIndex` field and an explicit version. It records the page URL and hash, the evaluated configuration, and `coverage: partial_queried_pages`. Add other pages only after verifying the model's identity. The main page may show only a selection; do not claim to have downloaded the whole catalog.
-
-The local snapshot is replaced only after collection finishes and the data is validated. A missing index is `null`, never zero. The daily update runs at 06:00 and at logon, scheduled once by `scripts/register-update.ps1`, which also runs `panel-t3.mjs pool --force`; the panel requires a cache less than 24 hours old even if the scheduled task fails. With no network, or if the site changes its format, report the block and keep the old data, marked as stale, without using it for an automatic decision. When showing the data, credit Artificial Analysis as the source.
-
-`prepare` reads that snapshot and writes each pair's index into the plan. `indexFor` in `scripts/panel-t3.mjs` matches by the exact effort slug (Claude) or by `openrouter_api_id` when available. The free endpoint may omit that field: in that case, record the verified association between model ID and `aa_id` in `~/.cache/panel/mappings.json`, with `evaluated_config`. A key can be the model ID or the serialized pair `[model, effort]` for a specific configuration. Do not match by textual similarity. Without a single match, the index stays missing.
-
-Use the Artificial Analysis Intelligence Index, queried at the official source for the exact identity and the evaluated configuration. Save `value`, `scale`, `version`, `source` and `queried_at`. Scores can change with the benchmark version; do not assume a fixed scale of 0 to 100. Do not mix the Intelligence Index with Elo, LiveBench, coding rankings or the agent's opinion. If only another metric exists, record it as additional information; it does not become a weight.
+Before `prepare`, run `<skill>/scripts/update-indices.mjs`: `prepare` only uses a snapshot less than 24 hours old. If the collection fails, go on with the equal vote below.
 
 ### Equal vote
 
@@ -68,7 +37,7 @@ Don't multiply by confidence and don't divide by the number of efforts. When a m
 1. Write `input.json` with `{ question, options: [{ id: "A", text }], categories, evidence, mode }`. The evidence holds the facts and excerpts everyone will read. Run `node <skill>/scripts/panel-t3.mjs decision-packet --input input.json --out packet.txt`. It writes one rotation per option (`packet.txt`, `packet.r1.txt`, ...): the same list starting at a different option. The `prompt` field of the output is the list for `prepare`.
 2. **Check.** Run `node <skill>/scripts/lint-packet.mjs --packet <file> --sections "## Options,## Evidence,## How to respond" --no-rubric` on every rotation and read the packet for contradictions: the same number, cap, deadline or fact with two values, or a cited field that doesn't exist. An evaluation packet (with `## User requirements`) uses the lint's default sections, without `--no-rubric`. If the lint fails or there is a contradiction, the packet doesn't go out: fix the input and generate again.
 3. **Packet that arrived ready-made.** To close a round whose packet was not generated and checked in this session, do the same check before counting. If the packet has a defect, the whole round is invalid, because every review judged an ambiguous question. Don't count the votes; end in `BLOCKED`, name the defect, and say the packet and the round must be redone.
-4. **Enough material.** The juror judges only what is in the packet. Put the evidence next to every claim that weighs (real test output, real excerpts), the owner's requirements verbatim with dates and, in a scores packet, anchors 1, 5 and 10 specific to each category. With packets of about 300 thousand characters, the Haiku 5.5 jurors failed on context in 5 of 5 rounds: send only the part being judged.
+4. **Enough material.** The juror judges only what is in the packet. Put the evidence next to every claim that weighs (real test output, real excerpts), the owner's requirements verbatim with dates and, in a scores packet, anchors 1, 5 and 10 specific to each category. Send only the part being judged: a packet of 300 thousand characters makes jurors fail on context.
 
 Each voter receives only the question, options, categories, evidence and response schema. It does not receive indexes, weights, quorum, the identity of the others or earlier results. The packet's JSON example includes every required score (options × categories), because weak models copy the example. The voter does not research or edit files; since some edit anyway, the plan stores each packet's content and `collect` checks the SHA-256 on every cycle: an altered packet is restored, the change is recorded in the collection's `packet_changes`, and anyone who used that packet and finished after the change (having started before the restoration) is marked `suspect`. The vote still counts, and the mark appears in the table and in `decision.json`.
 
@@ -133,8 +102,6 @@ With quorum, an option with two thirds of the valid weight decides; `X` with one
 - `missing_fact`: look up the fact in `best_argument.X.missing` and run again, once.
 - `insufficient`: say how many reviews came back and the `reasons`, and decide with the owner.
 
-Record it on the `swarm` scoreboard as [SKILL.md](SKILL.md) describes, with the method `panel-free-<mode>`.
-
 ## 7. Agreement vote
 
 Owner request: the panel changes the artifact only with what it itself approves. Curation uses this vote in flow 7.
@@ -167,22 +134,3 @@ Show the round table in the orchestrator's thread: generate it with `scripts/pan
 - A free model that fails gets at most one resend and, if it fails again or doesn't follow the format, it is left out. Limit attempts and total time before launching the batch. All attempts count in the telemetry; each model/effort pair counts at most once in the vote.
 - The lineup stays frozen: whoever failed is listed in `discarded`, and the weight fraction over those who answered keeps a panel of low-weight valid votes from overriding many off-format ones. If availability changes between rounds, record the new inventory and compare only the same paired subset, preserving the total coverage.
 - After the round, add up the Claude participants' cost recorded in the proxy and compare it with the cap you fixed.
-
-## 10. Direct HTTP, only when explicitly requested
-
-In the `mini-modelo-local` project folder, run:
-
-```text
-node --test tests/panel.test.mjs
-node scripts/panel.mjs --prompt .local/panel/prompt.txt --output .local/panel/round-1 --opencode-url http://127.0.0.1:PORT
-```
-
-Find the port of the active `opencode serve` instance; do not reuse an old port without checking. The OpenCode URL is used only to get the efforts and their options. Model calls go exclusively to `http://127.0.0.1:8317/v1`, with a ceiling of zero and `allow_fallbacks: false`. The script bypasses OpenCode sessions, so it generates no titles or other auxiliary calls. The credential comes from `CLIPROXY_API_KEY` or from the private file the proxy already uses, never from the prompt.
-
-Use a new output folder on every run. `--max-tokens` and `--timeout-ms` set the budgets, by default 16,384 tokens and 120,000 ms. The run starts all calls before waiting for results. It saves `manifest.json`, one JSON per review, and `report.json`. Check the shared prompt hash, failures, truncation, availability and costs. A `200` does not prove the JSON follows the rubric; validate the scores separately. Do not treat a failure as a score of zero.
-
-When the backend does not enumerate a model's efforts, the script runs `default` and flags that limitation. Do not announce coverage of levels that the provider did not enumerate or reject. Respect 429 without hammering the API and preserve the other models' reviews.
-
-## 11. Operational verification
-
-Check in the proxy and in ClickHouse the model IDs, times, status, usage and end of the response. A `200` with `length` is not a valid review. A token count of zero on a response that has `usage` requires checking the ingester. Do not expose authorization headers or private bodies in the report. Reload OpenCode after changing the skill; a session that is already running may keep the previous version in context.

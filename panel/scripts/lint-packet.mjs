@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Lint of an evaluation packet before dispatch (free-pipeline.md, section "4. Packet").
+// Lint of an evaluation packet before dispatch (pipeline.md, section "4. Packet").
 //
 //   node lint-packet.mjs --packet packet.txt [--forbidden "Fable,12 pairs"] [--sections "## Evidence,## Scenario"] [--no-rubric]
 //

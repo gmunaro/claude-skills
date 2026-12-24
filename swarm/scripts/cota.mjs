@@ -173,7 +173,7 @@ async function estadoEmCache() {
 
 function linha({ veredito: v }) {
   const b = (x) => `${x.estado}${x.gasto !== null ? ` (${Math.round(x.gasto * 100)} of ${x.capacidade * 100}, across ${x.contas} account${x.contas > 1 ? 's' : ''})` : ''}, reset ${hora(x.proximo_reset)}`
-  return `Claude quota: general ${b(v.geral)}. Pace is not a brake; the limit is the PC (swarm).`
+  return `Claude quota: general ${b(v.geral)}. Pace is not a brake; the limit is the PC.`
 }
 
 /** Effective model of an Agent or delegate_task call. */

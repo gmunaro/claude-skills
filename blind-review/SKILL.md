@@ -1,41 +1,30 @@
 ---
 name: blind-review
-description: Blind diff review. A fresh reviewer gets only the diff, the acceptance criteria and the verification commands, without the author's intent, and judges with evidence. Sonnet high by default; the model goes up with the author and with the risk (list in the skill). Use before integrating or opening a PR with non-trivial code, after the winner of an A/B, after each fix of a finding, and when the user runs /blind-review.
+description: Blind diff review. A fresh reviewer gets only the diff, the acceptance criteria and the verification commands, without the author's intent. Use before integrating or opening a PR with non-trivial code, on the winner of an A/B, after each fix of a finding, and on /blind-review.
 ---
 
 # Blind review
 
-Without an acceptance criterion, a blind reviewer only gives opinions: write the criterion first. A mechanical edit covered by an oracle does not need one (type 13 in `swarm`).
+Without an acceptance criterion, the reviewer only gives opinions: write the criterion first. A mechanical edit covered by an oracle does not need a review.
 
-## Steps
-
-1. **Packet.** Only three things: the diff (or the command that generates it), the numbered acceptance criteria (C1, C2...) and the verification commands. The PR description, the commit message, the implementer's report, the author's identity and this conversation stay out. A diff with a new or changed test gets one fixed criterion: **the test fails without the fix**. The reviewer proves it by mutation on a copy (undo the fixed line, run the test, expect red) or checks the two outputs the author showed.
-2. **Lineup.** One `reviewer` agent, never below whoever wrote the diff:
-   - **Default:** Sonnet high, which is how the `reviewer` already comes.
-   - **Diff from Opus or the conductor:** `model: "opus"`, `effort: "high"`.
-   - **Risky diff (auth, money, data migration, removal of code or data in use, concurrency):** Opus high, whoever the author is. Deleting dead or test files does not count as risk. A risky diff also gets `/devils-advocate` against the design of the change, in parallel.
-   - **Every round:** always a fresh reviewer.
-3. **Requested output.** Copy the severity definitions and the test rule to the reviewer:
+1. **Packet.** The diff (or the command that generates it), the numbered acceptance criteria (C1, C2...) and the verification commands. The PR description, the commit message, the report and the author's identity stay out. A diff with a new or changed test gets one fixed criterion: **the test fails without the fix**, proven by mutation on a copy or by the two outputs the author showed.
+2. **Reviewer.** A fresh `reviewer` agent every round, never below whoever wrote the diff:
+   - Sonnet high by default;
+   - Opus high if the diff came from Opus or the conductor;
+   - Opus high on a risky diff (auth, money, data migration, removal of code or data in use, concurrency). Deleting dead or test files is not a risk.
+3. **Requested output**, up to 400 words. Copy this to the reviewer:
    - Verdict: `approve` or `block`.
-   - Findings, each with severity, `file:line`, the problem in one sentence, the evidence (command output or a diff excerpt) and how to reproduce it. There are three severities:
-     - **blocker:** the intended case, the one in the criteria, is wrong;
-     - **high:** a real bug that callers of the code will hit, within the intent of the change;
-     - **low:** everything else (another path, a rare case, a small cost, style, an extra test).
-   - Ask for a new test only when it would catch a real regression, never one per constant, string or branch.
-   - The criteria, each marked yes, no or not verified, with the evidence.
+   - Each criterion: yes, no or not verified, with the evidence.
+   - Findings with severity, `file:line`, the problem in one sentence, the evidence and how to reproduce it. **Blocker:** the case in the criteria is wrong. **High:** a real bug that callers of the code will hit, within the intent of the change. **Low:** the rest (another path, a rare case, a small cost, style).
+   - A new test only when it would catch a real regression.
    - Suspicions without evidence, in a separate list.
-   - Everything in up to 400 words.
-4. **Judge.** Opus 5.5 applied every criticism it received, and a 30-line PR grew to more than a thousand lines that way (https://youtu.be/XtykeVoSmP8?t=1852). Only what changes the intended behavior goes back to the implementer.
-   - **Check the severity.** Another path, a rare case or a small cost is low, whatever label the reviewer gave it.
-   - **Blocker or high with evidence:** reproduce the command yourself and send it back to the implementer. Ask for the smallest fix: deleting or narrowing beats adding a lock, a cache, a helper or an option.
-   - **Low:** does not become a fix. Decline it in one line and list it in the PR as a pending item.
-   - **Suspicion:** you decide; it does not block.
-   - **Disagreement:** answer the blocker or high with evidence (`file:line`, a test, output). Do not agree just to end the review. If the dispute continues after two replies, take it to a quick `/panel`.
-5. **Rounds.**
-   - **After every fix of a blocker or high there is a new round.** The author's "resolved" does not close the finding: the next reviewer closes it, reviewing only the changed code and the findings still open. A fix that only touches comments, text or formatting does not open a round.
-   - **Size.** Note `git diff --shortstat <base>` before round 1 and after each fix. If the diff grew, every new line answers a blocker or high; the rest comes out before the next round.
-   - **Limit:** 3 rounds; 5 only for a security or data-loss risk.
-   - **Stop:** stop when a round brings no new blocker or high. If the last round of the limit still asked for a fix, you check it yourself: reproduce the finding's command and the test mutation, and say in the PR that this fix did not go through a reviewer.
-6. **Close.**
-   - **PR:** one verdict line with the number of rounds and, if there was one, the disagreement with the reviewer, stated in full. The declined lows go in a short list of pending items.
-   - **Scoreboard:** one line in the `swarm` scoreboard, with the method `blind-review`, the rounds, the findings by severity and the diff before and after (`+N -M`).
+4. **Judge.** You decide what goes back to the implementer, and only what changes the intended behavior goes back. Applying every criticism bloats the diff.
+   - Check the severity: a rare case or a small cost is low, whatever the label.
+   - **Blocker or high with evidence:** reproduce it and ask for the smallest fix. Deleting or narrowing beats creating a lock, a cache, a helper or an option.
+   - **Low:** decline it in one line and list it in the PR as a pending item.
+   - **Suspicion without evidence:** you decide; it does not block.
+   - **Disagreement:** answer with evidence. If it continues after two replies, you decide and record it in the PR.
+5. **Rounds.** Every fix of a blocker or high opens a new round, over the changed code and the open findings: the next reviewer closes the finding, not the author. A fix that only touches comments, text or formatting does not open a round.
+   - Note `git diff --shortstat <base>` before the first round and after each fix. If it grew, every new line answers a blocker or high; the rest comes out.
+   - Stop when a round brings no blocker and no high, or after 3 rounds (5 only for security or data loss). If the last one still asked for a fix, check it yourself and say in the PR that it did not go through a reviewer.
+6. **Close.** In the PR, one line with the verdict and the rounds, the declined lows and the disagreement, if there was one.
